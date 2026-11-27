@@ -23,12 +23,17 @@
 
 ---
 
-## 快速安装 / Quick Install
+## 快速安装 / Quick Install (1 分钟免费加载)
 
-### 方法一：直接加载安装包（推荐）
-1. 下载 [`dist/rednote-guard-exporter-v1.0.0.zip`](dist/rednote-guard-exporter-v1.0.0.zip) 并解压。
-2. 打开 Chrome 访问 `chrome://extensions/`，开启右上角 **开发者模式**。
-3. 点击 **加载已解压的扩展程序**，选择解压后的文件夹。
+### 方法一：直接下载 GitHub Release `v1.0.0` 安装包（推荐 · 零费用）
+- **直链下载**：[`rednote-guard-exporter-v1.0.0.zip`](https://github.com/z121245017-ai/rednote-guard-extension/releases/download/v1.0.0/rednote-guard-exporter-v1.0.0.zip)（[GitHub Release v1.0.0](https://github.com/z121245017-ai/rednote-guard-extension/releases/tag/v1.0.0) / 仓库备份 [`dist/rednote-guard-exporter-v1.0.0.zip`](dist/rednote-guard-exporter-v1.0.0.zip)）
+- **在线介绍与演示页**：[`https://z121245017-ai.github.io/rednote-guard-extension/`](https://z121245017-ai.github.io/rednote-guard-extension/)
+
+1 分钟完成 Chrome / Edge / Arc 侧载安装：
+1. 下载 [`rednote-guard-exporter-v1.0.0.zip`](https://github.com/z121245017-ai/rednote-guard-extension/releases/download/v1.0.0/rednote-guard-exporter-v1.0.0.zip) 并完整解压到一个固定文件夹（请勿删除该文件夹）。
+2. 在浏览器地址栏打开 `chrome://extensions/`（Edge 为 `edge://extensions/`，Arc 为 `arc://extensions/`）。
+3. 开启右上角 **开发者模式（Developer mode）**。
+4. 点击左上角 **加载已解压的扩展程序（Load unpacked）**，选择解压后包含 `manifest.json` 的文件夹即可使用。
 
 ### 方法二：从源码目录加载
 直接在 `chrome://extensions/` 选择仓库根目录（包含 `manifest.json`）。
