@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none';" />
+  <title>隐私声明 | RedNote Guard &amp; Exporter Privacy Policy</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #fffafb;
+      color: #1f2329;
+      line-height: 1.7;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 36px auto;
+      background: #ffffff;
+      border: 1px solid #f2dce1;
+      border-radius: 16px;
+      padding: 32px;
+    }
+    h1 { margin-top: 0; color: #ff2442; font-size: 26px; }
+    h2 { font-size: 18px; margin-top: 24px; }
+    code {
+      background: #fff0f3;
+      color: #c81430;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    a { color: #ff2442; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p><a href="index.html">← 返回首页</a></p>
+    <h1>隐私声明（100% 本地处理 · 零数据上传）</h1>
+    <p><strong>RedNote Guard &amp; Exporter</strong> 严格遵循 Local-First 隐私设计原则，所有文案合规检测、敏感词改写以及笔记/评论导出均在您的浏览器本地内存完成。</p>
+
+    <h2>1. 零网络请求承诺（Zero Outbound Requests）</h2>
+    <ul>
+      <li>扩展 <code>manifest.json</code> 显式设置 <code>connect-src 'none'</code>，从浏览器安全策略层面禁止发起任何 <code>fetch</code>、<code>XMLHttpRequest</code> 或 <code>WebSocket</code> 请求。</li>
+      <li>不包含任何第三方分析统计 SDK、广告代码或遥测埋点。</li>
+    </ul>
+
+    <h2>2. 最小权限原则（Minimal Permissions）</h2>
+    <ul>
+      <li><code>activeTab</code> 与 <code>scripting</code>：仅在您主动点击“抓取当前页”或“回填编辑框”时读取或更新当前激活标签页的笔记文本与评论列表。</li>
+      <li><code>storage</code>：仅用于将您自定义的敏感词库保存在本地 <code>chrome.storage.local</code> 中，不会同步至任何第三方服务器。</li>
+      <li>不申请 <code>cookies</code>、<code>&lt;all_urls&gt;</code>、<code>webRequest</code> 等高风险权限。</li>
+    </ul>
+
+    <h2>3. English Privacy Summary</h2>
+    <p>
+      RedNote Guard &amp; Exporter processes 100% of text scanning, compliance rewriting, and CSV/Markdown/JSON file generation locally inside your browser.
+      It makes <strong>zero external network requests</strong>, collects <strong>zero personal data or cookies</strong>, and uses zero remote analytics.
+    </p>
+  </div>
+</body>
+</html>

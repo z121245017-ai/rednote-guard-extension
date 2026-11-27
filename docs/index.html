@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';" />
+  <title>RedNote Guard &amp; Exporter | 小红书合规卫士与本地导出助手</title>
+  <style>
+    :root {
+      --coral: #ff2442;
+      --coral-dark: #e01b37;
+      --coral-soft: #fff0f3;
+      --bg: #fffafb;
+      --card: #ffffff;
+      --border: #f2dce1;
+      --ink: #1f2329;
+      --muted: #5c626b;
+      --safe: #15803d;
+      --safe-bg: #ecfdf3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .logo-svg {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-left: 18px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    nav a:hover { color: var(--coral); }
+    .hero {
+      padding: 44px 0 32px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+    .badge {
+      display: inline-block;
+      background: var(--safe-bg);
+      color: var(--safe);
+      border: 1px solid #bbf7d0;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 34px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: var(--coral);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--coral-dark); }
+    .btn-outline {
+      background: var(--card);
+      color: var(--coral);
+      border-color: #ffcbd4;
+    }
+    .demo-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(255, 36, 66, 0.07);
+    }
+    .demo-box h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .demo-box textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .demo-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .demo-score {
+      font-weight: 800;
+      color: var(--coral);
+    }
+    .demo-result {
+      background: var(--coral-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin: 28px 0 40px;
+    }
+    @media (max-width: 820px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: var(--coral);
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .install-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .install-card h2 { margin-top: 0; font-size: 20px; }
+    ol { padding-left: 20px; color: var(--muted); }
+    li { margin-bottom: 6px; }
+    code {
+      background: var(--coral-soft);
+      color: var(--coral-dark);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--coral); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <svg class="logo-svg" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="128" height="128" rx="28" fill="#FF2442" />
+          <path d="M64 22L98 35V61C98 83 83 101 64 108C45 101 30 83 30 61V35L64 22Z" fill="#FFFFFF" />
+          <path d="M51 64L60 73L79 53" stroke="#FF2442" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+        </svg>
+        <span>RedNote Guard &amp; Exporter</span>
+      </div>
+      <nav>
+        <a href="#features">核心功能</a>
+        <a href="#install">离线安装</a>
+        <a href="privacy.html">隐私声明</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <span class="badge">Manifest V3 · 100% 本地离线 · 零网络请求</span>
+        <h1>小红书合规卫士与<br />笔记评论本地导出助手</h1>
+        <p class="lead">
+          发笔记前一键扫描《广告法》极限词、医疗功效夸大、站外引流风险并生成合规改写；
+          同时支持将笔记正文与评论区纯本地导出为 Excel UTF-8 BOM <code>.csv</code>、Obsidian/Notion <code>.md</code> 与 <code>.json</code>。
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#install">立即安装使用</a>
+          <a class="btn btn-outline" href="privacy.html">查看零联网隐私审计</a>
+        </div>
+      </div>
+
+      <div class="demo-box">
+        <h2>在线本地试算（纯前端 JS，零上传）</h2>
+        <textarea id="demoInput" rows="4">全网最低价！100%根治暗沉、美白祛斑三天见效，想要的姐妹私信领功课或加V进群～</textarea>
+        <div class="demo-meta">
+          <span>风险评分：<span class="demo-score" id="demoScore">--</span>/100</span>
+          <button type="button" class="btn btn-primary" id="demoScanBtn" style="padding:6px 12px;font-size:12px;">一键检测并改写</button>
+        </div>
+        <div class="demo-result" id="demoOutput">点击按钮查看本地合规改写建议。</div>
+      </div>
+    </section>
+
+    <section id="features" class="grid-3">
+      <div class="card">
+        <h3>违禁词扫描 + 一键改写</h3>
+        <p>覆盖广告法极限词（最/第一/唯一/绝对/全网最低/100%）、医疗功效夸大（根治/药效/美白祛斑/三天见效）、引流风险（加V/vx/微信/私信领/扫码进群）及自定义词库。</p>
+      </div>
+      <div class="card">
+        <h3>笔记 &amp; 评论多格式导出</h3>
+        <p>自动识别小红书创作编辑器与笔记评论区 DOM，纯浏览器 Blob 本地导出带 UTF-8 BOM 的 Excel CSV、YAML Frontmatter Markdown 与结构化 JSON。</p>
+      </div>
+      <div class="card">
+        <h3>极限隐私架构</h3>
+        <p>Manifest 显式声明 <code>connect-src 'none'</code>，仅需 <code>activeTab</code> / <code>storage</code> / <code>scripting</code>，零 Cookie 读取、零外部请求、零遥测埋点。</p>
+      </div>
+    </section>
+
+    <section id="install" class="install-card">
+      <h2>3 步加载扩展（支持开源源码与离线 ZIP 包）</h2>
+      <ol>
+        <li>下载本仓库 <code>dist/rednote-guard-exporter-v1.0.0.zip</code> 并解压到本地文件夹。</li>
+        <li>打开 Chrome 浏览器访问 <code>chrome://extensions/</code>，打开右上角 <strong>开发者模式</strong>。</li>
+        <li>点击 <strong>加载已解压的扩展程序</strong>，选择解压后的目录即可在小红书创作后台或笔记页使用。</li>
+      </ol>
+    </section>
+
+    <footer>
+      <span>RedNote Guard &amp; Exporter v1.0.0 · 100% Local-First Privacy</span>
+      <span><a href="privacy.html">Privacy Policy / 隐私声明</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const rules = [
+        [/全网最低价?/g, '性价比很不错'],
+        [/100%|百分百/g, '大概率'],
+        [/美白祛斑/g, '提亮肤色、改善暗沉'],
+        [/(?:三|3|七|7)天见效/g, '坚持使用更显状态'],
+        [/根治/g, '日常温和护理'],
+        [/私信领[取资料福利]?/g, '有疑问欢迎留言讨论'],
+        [/加\s*[vV微]\s*[xX信]?/g, '站内留言沟通']
+      ];
+      function runDemo() {
+        const input = document.getElementById('demoInput').value || '';
+        let hits = 0;
+        let out = input;
+        for (const [re, rep] of rules) {
+          const m = out.match(re);
+          if (m) hits += m.length;
+          out = out.replace(re, rep);
+        }
+        const score = Math.min(100, hits * 20);
+        document.getElementById('demoScore').textContent = String(score);
+        document.getElementById('demoOutput').textContent = '命中 ' + hits + ' 处风险｜改写建议：' + out;
+      }
+      document.getElementById('demoScanBtn').addEventListener('click', runDemo);
+      runDemo();
+    })();
+  </script>
+</body>
+</html>
