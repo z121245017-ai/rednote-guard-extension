@@ -10,13 +10,16 @@
   <div class="app">
     <header class="header">
       <div class="brand">
-        <img src="icons/icon48.png" alt="RedNote Guard" class="brand-icon" width="28" height="28" />
+        <img src="icons/icon48.png" alt="红书卫士 RedNote Guard" class="brand-icon" width="28" height="28" />
         <div>
-          <h1 class="brand-title">RedNote Guard</h1>
-          <p class="brand-sub">小红书合规卫士 · 本地导出</p>
+          <h1 class="brand-title">红书卫士 <span class="brand-en">RedNote Guard</span></h1>
+          <p class="brand-sub">违禁词检测 · 合规改写 · 本地导出</p>
         </div>
       </div>
-      <span class="privacy-pill" title="connect-src 'none' · 零外部请求">100% 本地</span>
+      <div class="header-actions">
+        <button type="button" id="btnOpenCoffeeTop" class="coffee-top-link" title="支持红书卫士免费持续维护">☕ 请作者喝咖啡</button>
+        <span class="privacy-pill" title="connect-src 'none' · 零外部请求">100% 本地</span>
+      </div>
     </header>
 
     <nav class="tabs" role="tablist">
@@ -160,6 +163,40 @@
         </ul>
       </div>
     </section>
+
+    <!-- FeHelper-style non-intrusive bottom support bar -->
+    <footer class="support-bar" id="supportBar">
+      <div id="coffeeFooterCard" class="coffee-footer-card">
+        <div class="coffee-footer-text">
+          <span class="coffee-cup" aria-hidden="true">☕</span>
+          <span><strong>请作者喝咖啡</strong> · 支持红书卫士免费持续维护</span>
+        </div>
+        <button type="button" id="btnOpenCoffeeFooter" class="btn btn-xs btn-emerald">支持</button>
+      </div>
+      <button type="button" id="btnReopenCoffee" class="coffee-thanks-pill is-hidden">
+        已收到支持 · 感谢喝咖啡 ☕
+      </button>
+    </footer>
+  </div>
+
+  <!-- Centered FeHelper-style Coffee Donation Modal -->
+  <div id="coffeeModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="coffeeModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="coffeeModalTitle" class="modal-eyebrow">SUPPORT / 支持红书卫士持续维护</span>
+        <button type="button" id="btnCloseCoffee" class="modal-close" aria-label="关闭弹窗">×</button>
+      </div>
+      <p class="modal-desc">
+        红书卫士坚持 100% 本地离线、零网络请求与免费更新。如果这款小工具帮你避开了限流或省下了整理时间，欢迎微信扫码请作者喝杯咖啡～
+      </p>
+      <div class="modal-qr-wrap">
+        <img src="assets/wechat-coffee-light.png" alt="若言(*帆) 微信赞赏码" class="modal-qr-img" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnCoffeeLater" class="btn btn-ghost">以后再说</button>
+        <button type="button" id="btnCoffeeSupported" class="btn btn-emerald-solid">我已打赏</button>
+      </div>
+    </div>
   </div>
 
   <script src="src/rules/xhs_compliance.js"></script>

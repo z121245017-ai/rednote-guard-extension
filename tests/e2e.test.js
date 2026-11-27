@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const ZIP_PATH = path.join(ROOT, 'dist/rednote-guard-exporter-v1.0.0.zip');
+const ZIP_PATH = path.join(ROOT, 'dist/rednote-guard-exporter-v1.1.0.zip');
 
 const NOTE_FIXTURE_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -77,6 +77,11 @@ function startLocalServer() {
       if (reqPath === '/docs/privacy.html') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(fs.readFileSync(path.join(ROOT, 'docs/privacy.html')));
+        return;
+      }
+      if (reqPath === '/docs/assets/wechat-coffee-light.png') {
+        res.writeHead(200, { 'Content-Type': 'image/png' });
+        res.end(fs.readFileSync(path.join(ROOT, 'docs/assets/wechat-coffee-light.png')));
         return;
       }
       res.writeHead(404);
@@ -280,9 +285,22 @@ async function main() {
     const persistedVal = await popupPage.inputValue('#customWordsInput');
     assert.equal(persistedVal, '绝绝子=>超喜欢');
 
+    // 4. Verify FeHelper-style Coffee Support modal + local QR load + storage persistence
+    await popupPage.click('#btnOpenCoffeeTop');
+    await popupPage.waitForSelector('#coffeeModal:not(.is-hidden)');
+    const qrImgOk = await popupPage.$eval('.modal-qr-img', (img) => img.complete && img.naturalWidth > 0);
+    assert.equal(qrImgOk, true, 'Local wechat-coffee-light.png must load cleanly in modal');
+    await popupPage.click('#btnCoffeeSupported');
+    await popupPage.waitForFunction(() => document.getElementById('coffeeModal')?.classList.contains('is-hidden'));
+    await popupPage.reload({ waitUntil: 'domcontentloaded' });
+    const thanksVisible = await popupPage.$eval('#btnReopenCoffee', (el) => !el.classList.contains('is-hidden'));
+    const thanksText = await popupPage.textContent('#btnReopenCoffee');
+    assert.equal(thanksVisible, true, 'Appreciation pill must persist across popup reload');
+    assert.ok(thanksText.includes('已收到支持 · 感谢喝咖啡'), `Unexpected thanks text: ${thanksText}`);
+
     assert.equal(popupErrors.length, 0, `Popup errors: ${popupErrors.join('; ')}`);
 
-    // 4. Verify docs/index.html and docs/privacy.html (0 console errors, 0 page errors, 0 external requests)
+    // 5. Verify docs/index.html and docs/privacy.html (0 console errors, 0 page errors, 0 external requests)
     for (const docPath of ['/docs/index.html', '/docs/privacy.html']) {
       const page = await context.newPage();
       const consoleErrs = [];
@@ -296,6 +314,8 @@ async function main() {
       if (docPath === '/docs/index.html') {
         const outText = await page.textContent('#demoOutput');
         assert.ok(outText.includes('改写建议'), 'Interactive landing demo should render rewrite');
+        const docsQrOk = await page.$eval('#support img', (img) => img.complete && img.naturalWidth > 0);
+        assert.equal(docsQrOk, true, 'docs/index.html coffee QR card must render cleanly');
       }
       assert.equal(consoleErrs.length, 0, `Console errors on ${docPath}: ${consoleErrs.join('; ')}`);
       assert.equal(pageErrs.length, 0, `Page errors on ${docPath}: ${pageErrs.join('; ')}`);

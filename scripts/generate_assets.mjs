@@ -8,6 +8,10 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const ICONS_DIR = path.join(ROOT, 'icons');
 const STORE_DIR = path.join(ROOT, 'store-assets');
+const COFFEE_QR_PATH = path.join(ROOT, 'assets', 'wechat-coffee-light.png');
+const COFFEE_QR_DATA_URI = fs.existsSync(COFFEE_QR_PATH)
+  ? `data:image/png;base64,${fs.readFileSync(COFFEE_QR_PATH).toString('base64')}`
+  : '';
 
 fs.mkdirSync(ICONS_DIR, { recursive: true });
 fs.mkdirSync(STORE_DIR, { recursive: true });
@@ -192,7 +196,7 @@ function screenshotHtml({ badge, title, subtitle, popupTabHtml, rightPanelHtml }
     <div class="mock-browser">
       <div class="mock-bar">
         <span class="dot"></span><span class="dot y"></span><span class="dot g"></span>
-        <span style="margin-left:8px;">RedNote Guard &amp; Exporter v1.0.0 — 100% 本地离线</span>
+        <span style="margin-left:8px;">红书卫士 RedNote Guard v1.1.0 — 100% 本地离线</span>
       </div>
       <div class="mock-body">${popupTabHtml}</div>
     </div>
@@ -303,6 +307,32 @@ async function main() {
             <div>
               <div style="font-weight:800;font-size:15px;">本地隐私审计通过</div>
               <div style="font-size:12.5px;color:#646a73;">权限：activeTab · storage · scripting</div>
+            </div>
+          </div>`
+      },
+      {
+        file: 'screenshot-4-coffee-support-1280x800.png',
+        badge: 'v1.1.0 FeHelper 风格 · 本地内置赞赏卡片',
+        title: '核心功能永久免费\n零打扰支持作者持续维护',
+        subtitle: '内置本地微信赞赏卡片（零外部网络请求），点击「我已打赏」后自动收纳为温柔感谢提示，绝不弹窗骚扰。',
+        rightPanelHtml: `
+          <div style="font-weight:700;margin-bottom:8px;font-size:15px;">v1.1.0 全新体验升级</div>
+          <div style="color:#555b64;font-size:14px;line-height:1.8;">
+            • <strong>ASO 优化命名</strong>：红书卫士 RedNote Guard - 小红书违禁词检测与笔记导出<br/>
+            • <strong>顶栏轻入口</strong>：<code>☕ 请作者喝咖啡</code> 一键展开赞赏卡片<br/>
+            • <strong>本地持久化状态</strong>：点击「我已打赏」后持久记录并展示感谢徽章<br/>
+            • <strong>隐私红线不变</strong>：图片打包于扩展本地，继续保持 <code>connect-src 'none'</code>
+          </div>`,
+        popupTabHtml: `
+          <div style="background:#f8fafc;border:1px solid #d1fae5;border-radius:14px;padding:14px;text-align:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:11px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:3px 9px;border-radius:999px;">SUPPORT / 支持红书卫士持续维护</span>
+              <span style="color:#64748b;font-weight:700;">×</span>
+            </div>
+            <img src="${COFFEE_QR_DATA_URI}" alt="WeChat Coffee Card" style="width:268px;height:auto;border-radius:12px;display:inline-block;margin-bottom:10px;" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:12px;font-weight:700;color:#334155;">以后再说</div>
+              <div style="padding:8px 10px;border-radius:8px;background:linear-gradient(135deg,#07c160,#10b981);font-size:12px;font-weight:700;color:#fff;">我已打赏</div>
             </div>
           </div>`
       }

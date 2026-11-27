@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "RedNote Guard & Exporter | 小红书合规卫士与导出助手",
-  "short_name": "RedNote Guard",
-  "version": "1.0.0",
+  "name": "红书卫士 RedNote Guard - 小红书违禁词检测与笔记导出",
+  "short_name": "红书卫士 RedNote",
+  "version": "1.1.0",
   "description": "100% 本地离线的小红书广告法违禁词扫描改写、笔记与评论本地导出（CSV/Markdown/JSON）助手，零网络请求。",
   "icons": {
     "16": "icons/icon16.png",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "RedNote Guard & Exporter",
+    "default_title": "红书卫士 RedNote Guard",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

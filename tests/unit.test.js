@@ -124,6 +124,9 @@ test('exports Obsidian/Notion Markdown and structured JSON', () => {
 test('static security audit: Manifest V3 minimal permissions and zero outbound network calls', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
+  assert.equal(manifest.version, '1.1.0');
+  assert.ok(manifest.name.length <= 75, `manifest.name exceeds 75 chars: ${manifest.name.length}`);
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'wechat-coffee-light.png')), 'Local coffee QR asset missing');
   assert.ok(!manifest.permissions.includes('cookies'));
   assert.ok(!manifest.permissions.includes('<all_urls>'));
   assert.ok(!manifest.host_permissions || !manifest.host_permissions.includes('<all_urls>'));

@@ -1,7 +1,7 @@
-# Chrome Web Store Listing Draft — RedNote Guard & Exporter
+# Chrome Web Store Listing Draft — 红书卫士 RedNote Guard (v1.1.0)
 
-## Store Title
-RedNote Guard & Exporter | 小红书合规卫士与本地导出助手
+## Store Title (<= 75 chars, verified 32 chars)
+红书卫士 RedNote Guard - 小红书违禁词检测与笔记导出
 
 ## Short Description (<= 132 chars)
 100% local-first Xiaohongshu compliance scanner & Chinese rewriter + offline CSV/Markdown/JSON note & comment exporter. Zero network calls.
@@ -44,3 +44,9 @@ Scan Xiaohongshu note drafts for compliance risks and export notes/comments loca
 
 ## Privacy Policy URL
 `https://z121245017-ai.github.io/rednote-guard-extension/privacy.html`
+
+## Store Screenshots (`store-assets/`, `1280x800`)
+1. `store-assets/screenshot-1-compliance-1280x800.png` — 合规违禁词检测与一键改写
+2. `store-assets/screenshot-2-exporter-1280x800.png` — 笔记与评论本地导出（CSV / Markdown / JSON）
+3. `store-assets/screenshot-3-privacy-rules-1280x800.png` — 自定义敏感词库与零联网隐私审计
+4. `store-assets/screenshot-4-coffee-support-1280x800.png` — 优雅非打扰「请作者喝咖啡」本地赞赏卡片（v1.1.0）

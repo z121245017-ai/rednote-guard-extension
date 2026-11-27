@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'rednote_guard_custom_words_v1';
+  const COFFEE_STORAGE_KEY = 'rednote_guard_coffee_supported_v1';
 
   const SAMPLE_NOTE = {
     schemaVersion: '1.0.0',
@@ -41,6 +42,7 @@
 
   let state = {
     customWords: '',
+    coffeeSupported: false,
     currentPayload: null,
     lastScan: null
   };
@@ -63,7 +65,11 @@
     expAuthor: document.getElementById('expAuthor'),
     expTags: document.getElementById('expTags'),
     expCommentCount: document.getElementById('expCommentCount'),
-    commentPreview: document.getElementById('commentPreview')
+    commentPreview: document.getElementById('commentPreview'),
+    coffeeModal: document.getElementById('coffeeModal'),
+    coffeeFooterCard: document.getElementById('coffeeFooterCard'),
+    btnReopenCoffee: document.getElementById('btnReopenCoffee'),
+    btnOpenCoffeeTop: document.getElementById('btnOpenCoffeeTop')
   };
 
   function showStatus(message, isOk) {
@@ -118,6 +124,61 @@
       }
       resolve();
     });
+  }
+
+  function loadCoffeeSupported() {
+    return new Promise((resolve) => {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get([COFFEE_STORAGE_KEY], (res) => {
+          resolve(Boolean(res && res[COFFEE_STORAGE_KEY]));
+        });
+        return;
+      }
+      try {
+        resolve(localStorage.getItem(COFFEE_STORAGE_KEY) === '1');
+      } catch (_err) {
+        resolve(false);
+      }
+    });
+  }
+
+  function saveCoffeeSupported(value) {
+    const flag = Boolean(value);
+    return new Promise((resolve) => {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ [COFFEE_STORAGE_KEY]: flag }, () => resolve());
+        return;
+      }
+      try {
+        localStorage.setItem(COFFEE_STORAGE_KEY, flag ? '1' : '0');
+      } catch (_err) {
+        // Ignore storage error
+      }
+      resolve();
+    });
+  }
+
+  function renderCoffeeState(supported) {
+    state.coffeeSupported = Boolean(supported);
+    if (els.coffeeFooterCard && els.btnReopenCoffee) {
+      els.coffeeFooterCard.classList.toggle('is-hidden', state.coffeeSupported);
+      els.btnReopenCoffee.classList.toggle('is-hidden', !state.coffeeSupported);
+    }
+    if (els.btnOpenCoffeeTop) {
+      els.btnOpenCoffeeTop.textContent = state.coffeeSupported ? '☕ 已支持' : '☕ 请作者喝咖啡';
+    }
+  }
+
+  function openCoffeeModal() {
+    if (els.coffeeModal) {
+      els.coffeeModal.classList.remove('is-hidden');
+    }
+  }
+
+  function closeCoffeeModal() {
+    if (els.coffeeModal) {
+      els.coffeeModal.classList.add('is-hidden');
+    }
   }
 
   function renderScanResult(result) {
@@ -461,11 +522,33 @@
       runScan();
       showStatus('已清空自定义敏感词库。', true);
     });
+
+    els.btnOpenCoffeeTop.addEventListener('click', openCoffeeModal);
+    document.getElementById('btnOpenCoffeeFooter').addEventListener('click', openCoffeeModal);
+    els.btnReopenCoffee.addEventListener('click', openCoffeeModal);
+    document.getElementById('btnCloseCoffee').addEventListener('click', closeCoffeeModal);
+    document.getElementById('btnCoffeeLater').addEventListener('click', closeCoffeeModal);
+    els.coffeeModal.addEventListener('click', (event) => {
+      if (event.target === els.coffeeModal) {
+        closeCoffeeModal();
+      }
+    });
+    document.getElementById('btnCoffeeSupported').addEventListener('click', async () => {
+      await saveCoffeeSupported(true);
+      renderCoffeeState(true);
+      closeCoffeeModal();
+      showStatus('已收到支持 · 感谢请作者喝咖啡 ☕', true);
+    });
   }
 
   async function init() {
-    state.customWords = await loadCustomWords();
+    const [customWords, coffeeSupported] = await Promise.all([
+      loadCustomWords(),
+      loadCoffeeSupported()
+    ]);
+    state.customWords = customWords;
     els.customWordsInput.value = state.customWords;
+    renderCoffeeState(coffeeSupported);
     bindEvents();
     renderExportSummary(globalThis.XHSExporter.buildFromPlainText(''));
     runScan();
