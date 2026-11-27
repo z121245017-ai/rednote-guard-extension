@@ -1,52 +1,41 @@
-# Chrome Web Store Listing Draft — 红书卫士 RedNote Guard (v1.1.0)
+# Chrome Web Store Listing — 红书卫士 1.2.0
 
-## Store Title (<= 75 chars, verified 32 chars)
-红书卫士 RedNote Guard - 小红书违禁词检测与笔记导出
+> 范围说明：1.2.0 是「发稿前自查」版，只做只读提示和字段复制。不读取网页、不自动改写、不回填编辑器、不导出笔记或评论。
 
-## Short Description (<= 132 chars)
-100% local-first Xiaohongshu compliance scanner & Chinese rewriter + offline CSV/Markdown/JSON note & comment exporter. Zero network calls.
+## Store Title（18 / 75）
+`红书卫士 - 小红书发稿前敏感词自查`
 
-## Detailed Description (Bilingual)
+## Short Description（≤75，62 字）
+`粘贴笔记标题和正文，在本机标出广告极限词、功效夸大、站外引流等值得复核的原句，改不改由你决定。仅供自查参考，不构成法律意见。`
 
-**RedNote Guard & Exporter** helps Xiaohongshu (RedNote) creators pre-check drafts before publishing and back up notes/comments locally — with **100% local processing and zero outbound network requests**.
+## Detailed Description（中文）
 
-### Key Features
-1. **Compliance Scanner & One-Click Chinese Rewrite**
-   - Detects China Advertising Law extreme words (`最`, `第一`, `唯一`, `绝对`, `全网最低`, `100%`, etc.).
-   - Flags medical/cosmetic efficacy overclaims (`根治`, `药效`, `美白祛斑`, `三天见效`, etc.).
-   - Spots off-platform traffic diversion phrases (`加V`, `vx`, `微信`, `私信领`, `扫码进群`, etc.).
-   - Supports user-customizable wordlists (`敏感词=>替换词`) stored locally.
-   - Calculates a `0–100` risk score, groups matched snippets by category, and generates compliant Chinese rewrites with one-click copy or editor autofill.
+红书卫士是发稿前的第二双眼睛：把标题和正文粘贴进来，它会逐条标出可能需要再看一眼的原句。
 
-2. **Local Note & Comment Exporter**
-   - Extracts title, author, tags, body text, and comment threads from Xiaohongshu note pages and creator editors (plus manual paste & built-in sample fallback).
-   - Pure client-side Blob downloads:
-     - **CSV (UTF-8 BOM)**: Opens cleanly in Excel without garbled Chinese characters.
-     - **Markdown**: Obsidian & Notion ready with YAML frontmatter.
-     - **JSON**: Structured note + comment + compliance report payload.
+**只提示，不改稿**
+- 标题和正文分开检查、分开复制；复制的是你的原文，插件不会改动任何一个字。
+- 提示分两档：「建议复核」给出可参考的写法；「可能误报」只说明原因，不给替换词。
+- 会识别常见的误报语境：否定提醒（“不要扫码进群”）、引号里的转述（商家原话）、成分含量（“100% 棉”）、产品和职业名称（“微信支付”“治疗师”）。
+- 标题超过 20 字、正文超过 1000 字会在计数器上标红。
+- 未命中时只显示「本地词库未命中」，不承诺一定能通过平台审核。
 
-3. **Privacy-First Architecture**
-   - `connect-src 'none'` in Manifest V3 CSP — physically blocks any outbound `fetch`, `XHR`, or `WebSocket` calls.
-   - Zero cookies accessed, zero `<all_urls>`, zero telemetry.
+**本地运行**
+- 不读取任何网页，不联网，不上传文案。
+- 草稿只在本次浏览器会话中暂存（关闭弹窗再打开还在，重启浏览器后清空）。
+- 自定义词条保存在本机，只用于提示，不会自动替换。
 
----
+结果仅供发布前自查参考，不构成法律意见。
 
-## Category
-Productivity / 效率工具
+## Permission Justification
 
-## Single Purpose Description
-Scan Xiaohongshu note drafts for compliance risks and export notes/comments locally as CSV, Markdown, or JSON without sending any data to external servers.
+| Permission | Justification |
+| :--- | :--- |
+| `storage` | 保存自定义词条和打赏状态（`chrome.storage.local`）；草稿暂存在 `chrome.storage.session`，浏览器重启后清空。 |
 
-## Permission Justifications
-- `activeTab`: Reads text/comments from the currently active tab only when the user explicitly clicks "抓取当前页" (Capture Page).
-- `scripting`: Injects the local DOM extraction and rewrite-fill helper into the active tab upon user action.
-- `storage`: Persists the user's custom sensitive wordlist locally in `chrome.storage.local`.
+No content scripts, no host permissions, no `activeTab` / `scripting`. Extension pages enforce `connect-src 'none'`.
 
-## Privacy Policy URL
-`https://z121245017-ai.github.io/rednote-guard-extension/privacy.html`
+## Privacy
+- Privacy Policy URL: `https://z121245017-ai.github.io/rednote-guard-extension/privacy.html`
 
-## Store Screenshots (`store-assets/`, `1280x800`)
-1. `store-assets/screenshot-1-compliance-1280x800.png` — 合规违禁词检测与一键改写
-2. `store-assets/screenshot-2-exporter-1280x800.png` — 笔记与评论本地导出（CSV / Markdown / JSON）
-3. `store-assets/screenshot-3-privacy-rules-1280x800.png` — 自定义敏感词库与零联网隐私审计
-4. `store-assets/screenshot-4-coffee-support-1280x800.png` — 优雅非打扰「请作者喝咖啡」本地赞赏卡片（v1.1.0）
+## Store assets to refresh before resubmission
+- 旧截图包含风险分、一键改写和导出页，需按 1.2.0 界面重新截图。

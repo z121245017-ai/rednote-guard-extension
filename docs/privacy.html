@@ -35,8 +35,8 @@
 <body>
   <div class="wrap">
     <p><a href="index.html">← 返回首页</a></p>
-    <h1>隐私声明（100% 本地处理 · 零数据上传）</h1>
-    <p><strong>RedNote Guard &amp; Exporter</strong> 严格遵循 Local-First 隐私设计原则，所有文案合规检测、敏感词改写以及笔记/评论导出均在您的浏览器本地内存完成。</p>
+    <h1>隐私声明（本地处理 · 不上传数据）</h1>
+    <p><strong>红书卫士 1.2.0</strong> 只检查你粘贴进弹窗的标题和正文，检查在浏览器本地完成。它不读取任何网页内容，也不改写、回填或导出你的笔记。</p>
 
     <h2>1. 零网络请求承诺（Zero Outbound Requests）</h2>
     <ul>
@@ -46,15 +46,15 @@
 
     <h2>2. 最小权限原则（Minimal Permissions）</h2>
     <ul>
-      <li><code>activeTab</code> 与 <code>scripting</code>：仅在您主动点击“抓取当前页”或“回填编辑框”时读取或更新当前激活标签页的笔记文本与评论列表。</li>
-      <li><code>storage</code>：仅用于将您自定义的敏感词库保存在本地 <code>chrome.storage.local</code> 中，不会同步至任何第三方服务器。</li>
-      <li>不申请 <code>cookies</code>、<code>&lt;all_urls&gt;</code>、<code>webRequest</code> 等高风险权限。</li>
+      <li>只申请 <code>storage</code> 一项权限：自定义词条保存在本机 <code>chrome.storage.local</code>；草稿仅暂存在 <code>chrome.storage.session</code>，浏览器重启后清空。两者都不会同步到任何服务器。</li>
+      <li>没有内容脚本，不申请 <code>activeTab</code>、<code>scripting</code>、<code>cookies</code>、<code>&lt;all_urls&gt;</code>、<code>webRequest</code> 等权限。</li>
     </ul>
 
     <h2>3. English Privacy Summary</h2>
     <p>
-      RedNote Guard &amp; Exporter processes 100% of text scanning, compliance rewriting, and CSV/Markdown/JSON file generation locally inside your browser.
-      It makes <strong>zero external network requests</strong>, collects <strong>zero personal data or cookies</strong>, and uses zero remote analytics.
+      RedNote Guard 1.2.0 only checks the title and body you paste into its popup, entirely inside your browser.
+      It reads no web pages, rewrites nothing, makes <strong>zero external network requests</strong>, and collects <strong>zero personal data or cookies</strong>.
+      Results are for self-review only and are not legal advice.
     </p>
   </div>
 </body>

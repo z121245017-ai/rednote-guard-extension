@@ -3,168 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RedNote Guard &amp; Exporter</title>
+  <title>红书卫士 - 发稿前敏感词自查</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div class="app">
     <header class="header">
       <div class="brand">
-        <img src="icons/icon48.png" alt="红书卫士 RedNote Guard" class="brand-icon" width="28" height="28" />
+        <img src="icons/icon48.png" alt="红书卫士" class="brand-icon" width="28" height="28" />
         <div>
-          <h1 class="brand-title">红书卫士 <span class="brand-en">RedNote Guard</span></h1>
-          <p class="brand-sub">违禁词检测 · 合规改写 · 本地导出</p>
+          <h1 class="brand-title">红书卫士 <span class="brand-en">v1.2</span></h1>
+          <p class="brand-sub">发稿前自查 · 只提示，不改稿</p>
         </div>
       </div>
       <div class="header-actions">
-        <button type="button" id="btnOpenCoffeeTop" class="coffee-top-link" title="支持红书卫士免费持续维护">☕ 请作者喝咖啡</button>
-        <span class="privacy-pill" title="connect-src 'none' · 零外部请求">100% 本地</span>
+        <button type="button" id="btnOpenCoffeeTop" class="coffee-top-link" title="请作者喝咖啡" aria-label="请作者喝咖啡">☕</button>
+        <span class="privacy-pill" title="不联网，不上传文案">本地运行</span>
       </div>
     </header>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab-btn is-active" data-tab="scan" role="tab" aria-selected="true">合规扫描</button>
-      <button type="button" class="tab-btn" data-tab="export" role="tab" aria-selected="false">本地导出</button>
-      <button type="button" class="tab-btn" data-tab="rules" role="tab" aria-selected="false">词库与隐私</button>
-    </nav>
-
     <div id="statusBanner" class="status-banner is-hidden" role="status"></div>
 
-    <!-- Tab 1: Compliance Scanner & Rewrite -->
-    <section id="tab-scan" class="tab-panel is-active">
+    <section class="card">
+      <div class="field-head">
+        <label class="field-label" for="titleInput">标题</label>
+        <span class="char-count" id="titleCount">0 / 20</span>
+      </div>
+      <input id="titleInput" class="text-input" type="text" autocomplete="off" placeholder="粘贴笔记标题" />
+
+      <div class="field-head">
+        <label class="field-label" for="bodyInput">正文</label>
+        <span class="char-count" id="bodyCount">0 / 1000</span>
+      </div>
+      <textarea id="bodyInput" class="textarea" rows="5" placeholder="粘贴笔记正文。内容只在本机检查，不会上传。"></textarea>
+
       <div class="toolbar">
-        <button type="button" id="btnCapturePage" class="btn btn-primary">抓取当前页</button>
-        <button type="button" id="btnLoadSample" class="btn btn-secondary">载入示例</button>
-        <button type="button" id="btnScanNow" class="btn btn-ghost">扫描文案</button>
-      </div>
-
-      <label class="field-label" for="noteTextInput">笔记标题与正文（支持直接粘贴或从当前页抓取）</label>
-      <textarea
-        id="noteTextInput"
-        class="textarea"
-        rows="5"
-        placeholder="粘贴待发布的小红书笔记文案，或点击“抓取当前页”自动提取笔记/创作编辑器内容..."
-      ></textarea>
-
-      <div class="score-card" id="scoreCard">
-        <div class="score-ring" id="scoreRing" data-level="safe">
-          <span class="score-num" id="scoreValue">0</span>
-          <span class="score-unit">风险分</span>
-        </div>
-        <div class="score-meta">
-          <div class="score-headline">
-            <span class="risk-badge" id="riskLabel" data-level="safe">等待扫描</span>
-            <span class="match-total" id="matchTotal">0 处风险词</span>
-          </div>
-          <div class="cat-pills" id="categoryPills"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>风险命中片段</h2>
-          <span class="hint">按类别分组</span>
-        </div>
-        <div id="matchesList" class="matches-list">
-          <p class="empty-tip">输入或抓取文案后，将在此列出广告法极限词、功效夸大与站外导流风险。</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>一键合规改写建议</h2>
-          <div class="inline-actions">
-            <button type="button" id="btnApplyRewrite" class="btn btn-xs btn-primary">生成改写</button>
-            <button type="button" id="btnCopyRewrite" class="btn btn-xs btn-secondary">复制</button>
-            <button type="button" id="btnFillEditor" class="btn btn-xs btn-ghost">回填编辑框</button>
-          </div>
-        </div>
-        <textarea
-          id="rewriteOutput"
-          class="textarea textarea-sm"
-          rows="4"
-          readonly
-          placeholder="点击“生成改写”获取保留原意的合规替代表达..."
-        ></textarea>
+        <button type="button" id="btnCopyTitle" class="btn btn-primary">复制标题</button>
+        <button type="button" id="btnCopyBody" class="btn btn-primary">复制正文</button>
+        <button type="button" id="btnClear" class="btn btn-ghost">清空</button>
+        <button type="button" id="btnLoadSample" class="btn btn-ghost">示例</button>
       </div>
     </section>
 
-    <!-- Tab 2: Local Note & Comment Exporter -->
-    <section id="tab-export" class="tab-panel">
-      <div class="card">
-        <div class="card-head">
-          <h2>当前待导出数据</h2>
-          <button type="button" id="btnRefreshExport" class="btn btn-xs btn-secondary">从页面刷新</button>
-        </div>
-        <div class="export-summary" id="exportSummary">
-          <div class="summary-row"><span class="k">来源</span><span class="v" id="expSource">手动粘贴 / 待抓取</span></div>
-          <div class="summary-row"><span class="k">标题</span><span class="v" id="expTitle">未命名笔记</span></div>
-          <div class="summary-row"><span class="k">作者</span><span class="v" id="expAuthor">-</span></div>
-          <div class="summary-row"><span class="k">标签</span><span class="v" id="expTags">0 个</span></div>
-          <div class="summary-row"><span class="k">评论</span><span class="v" id="expCommentCount">0 条</span></div>
-        </div>
+    <section class="card">
+      <div class="card-head">
+        <h2>值得再看一眼的地方</h2>
+        <span class="hint" id="summaryLine">等待输入</span>
       </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>本地导出格式</h2>
-          <span class="hint">纯浏览器 Blob 导出</span>
-        </div>
-        <div class="export-actions">
-          <button type="button" id="btnExportCsv" class="btn btn-primary btn-block">
-            导出 CSV（UTF-8 BOM · Excel 兼容）
-          </button>
-          <button type="button" id="btnExportMd" class="btn btn-secondary btn-block">
-            导出 Markdown（Obsidian / Notion）
-          </button>
-          <button type="button" id="btnExportJson" class="btn btn-ghost btn-block">
-            导出结构化 JSON
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>评论预览</h2>
-          <span class="hint">最多展示前 5 条</span>
-        </div>
-        <div id="commentPreview" class="comment-preview">
-          <p class="empty-tip">在小红书笔记页点击“抓取当前页”或“从页面刷新”，即可提取评论区本地导出。</p>
-        </div>
+      <div id="resultList" class="matches-list">
+        <p class="empty-tip">粘贴标题和正文后，这里会逐条列出可能需要复核的原句。原文不会被改动，改不改由你决定。</p>
       </div>
     </section>
 
-    <!-- Tab 3: Custom Wordlist & Privacy -->
-    <section id="tab-rules" class="tab-panel">
-      <div class="card">
-        <div class="card-head">
-          <h2>自定义敏感词库</h2>
-          <span class="hint">本地 storage 持久化</span>
-        </div>
-        <p class="field-desc">每行一个词，支持 <code>敏感词=&gt;替换词</code> 格式（也可逗号分隔）：</p>
-        <textarea
-          id="customWordsInput"
-          class="textarea textarea-sm"
-          rows="5"
-          placeholder="例如：&#10;平替=>高性价比替代&#10;内部价=>限时福利价"
-        ></textarea>
-        <div class="toolbar toolbar-end">
-          <button type="button" id="btnResetRules" class="btn btn-ghost">清空自定义</button>
-          <button type="button" id="btnSaveRules" class="btn btn-primary">保存词库</button>
-        </div>
+    <details class="card rules-card">
+      <summary>自定义词条</summary>
+      <p class="field-desc">每行一个词，可写成 <code>词条=&gt;参考写法</code>。只用于提示，不会自动替换。</p>
+      <textarea id="customWordsInput" class="textarea textarea-sm" rows="4" placeholder="例如：&#10;平替&#10;内部价=>活动价"></textarea>
+      <div class="toolbar toolbar-end">
+        <button type="button" id="btnResetRules" class="btn btn-ghost">清空</button>
+        <button type="button" id="btnSaveRules" class="btn btn-primary">保存</button>
       </div>
+    </details>
 
-      <div class="card privacy-card">
-        <h2>本地隐私承诺（Local-First）</h2>
-        <ul class="privacy-list">
-          <li><strong>零网络请求</strong>：Manifest 声明 <code>connect-src 'none'</code>，无任何 <code>fetch</code> / <code>XHR</code> / <code>WebSocket</code> 上报。</li>
-          <li><strong>零 Cookie 读取</strong>：仅申请 <code>activeTab</code>、<code>storage</code>、<code>scripting</code> 最小权限。</li>
-          <li><strong>本地导出</strong>：CSV（含 UTF-8 BOM）、Markdown、JSON 全部由浏览器本地 Blob 生成下载。</li>
-        </ul>
-      </div>
-    </section>
+    <p class="disclaimer">结果仅供发布前自查参考，不构成法律意见。「本地词库未命中」只代表这份词库没找到，不代表一定能通过平台审核。</p>
 
-    <!-- FeHelper-style non-intrusive bottom support bar -->
     <footer class="support-bar" id="supportBar">
       <div id="coffeeFooterCard" class="coffee-footer-card">
         <div class="coffee-footer-text">
@@ -179,15 +81,14 @@
     </footer>
   </div>
 
-  <!-- Centered FeHelper-style Coffee Donation Modal -->
   <div id="coffeeModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="coffeeModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <span id="coffeeModalTitle" class="modal-eyebrow">SUPPORT / 支持红书卫士持续维护</span>
+        <span id="coffeeModalTitle" class="modal-eyebrow">支持红书卫士持续维护</span>
         <button type="button" id="btnCloseCoffee" class="modal-close" aria-label="关闭弹窗">×</button>
       </div>
       <p class="modal-desc">
-        红书卫士坚持 100% 本地离线、零网络请求与免费更新。如果这款小工具帮你避开了限流或省下了整理时间，欢迎微信扫码请作者喝杯咖啡～
+        红书卫士在本机运行、不联网、免费更新。如果它帮你少漏看了一处，欢迎微信扫码请作者喝杯咖啡。
       </p>
       <div class="modal-qr-wrap">
         <img src="assets/wechat-coffee-light.png" alt="若言(*帆) 微信赞赏码" class="modal-qr-img" />
@@ -200,7 +101,6 @@
   </div>
 
   <script src="src/rules/xhs_compliance.js"></script>
-  <script src="src/exporter/xhs_exporter.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

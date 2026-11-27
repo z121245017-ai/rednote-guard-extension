@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';" />
-  <title>红书卫士 RedNote Guard v1.1.0 - 小红书违禁词检测与笔记导出</title>
+  <title>红书卫士 v1.2.0 - 小红书发稿前敏感词自查</title>
   <style>
     :root {
       --coral: #ff2442;
@@ -232,11 +232,11 @@
 
     <section class="hero">
       <div>
-        <span class="badge">v1.1.0 · Manifest V3 · 100% 本地离线 · 零网络请求</span>
-        <h1>红书卫士 RedNote Guard<br />小红书违禁词检测与笔记导出</h1>
+        <span class="badge">v1.2.0 · 本地运行 · 只提示不改稿</span>
+        <h1>红书卫士<br />小红书发稿前敏感词自查</h1>
         <p class="lead">
-          发笔记前一键扫描《广告法》极限词、医疗功效夸大、站外引流风险并生成合规改写；
-          同时支持将笔记正文与评论区纯本地导出为 Excel UTF-8 BOM <code>.csv</code>、Obsidian/Notion <code>.md</code> 与 <code>.json</code>。
+          粘贴标题和正文，逐条标出广告极限词、功效夸大、站外引流等值得复核的原句；
+          原文不会被改动，改不改由你决定。结果仅供自查参考，不构成法律意见。
         </p>
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/z121245017-ai/rednote-guard-extension/releases/download/v1.1.0/rednote-guard-exporter-v1.1.0.zip">免费下载 v1.1.0 扩展包 (.zip)</a>
@@ -250,24 +250,24 @@
         <textarea id="demoInput" rows="4">全网最低价！100%根治暗沉、美白祛斑三天见效，想要的姐妹私信领功课或加V进群～</textarea>
         <div class="demo-meta">
           <span>风险评分：<span class="demo-score" id="demoScore">--</span>/100</span>
-          <button type="button" class="btn btn-primary" id="demoScanBtn" style="padding:6px 12px;font-size:12px;">一键检测并改写</button>
+          <button type="button" class="btn btn-primary" id="demoScanBtn" style="padding:6px 12px;font-size:12px;">演示检测</button>
         </div>
-        <div class="demo-result" id="demoOutput">点击按钮查看本地合规改写建议。</div>
+        <div class="demo-result" id="demoOutput">点击按钮查看本地检测演示。</div>
       </div>
     </section>
 
     <section id="features" class="grid-3">
       <div class="card">
-        <h3>违禁词扫描 + 一键改写</h3>
-        <p>覆盖广告法极限词（最/第一/唯一/绝对/全网最低/100%）、医疗功效夸大（根治/药效/美白祛斑/三天见效）、引流风险（加V/vx/微信/私信领/扫码进群）及自定义词库。</p>
+        <h3>只提示，不改稿</h3>
+        <p>「建议复核」给出可参考写法，「可能误报」只说明原因；会识别否定提醒、引号转述、成分含量等常见误报语境。</p>
       </div>
       <div class="card">
-        <h3>笔记 &amp; 评论多格式导出</h3>
-        <p>自动识别小红书创作编辑器与笔记评论区 DOM，纯浏览器 Blob 本地导出带 UTF-8 BOM 的 Excel CSV、YAML Frontmatter Markdown 与结构化 JSON。</p>
+        <h3>标题、正文分开复制</h3>
+        <p>标题和正文分开检查、分开复制原文；标题超过 20 字、正文超过 1000 字会在计数器上标红。草稿只在本次浏览器会话中暂存。</p>
       </div>
       <div class="card">
         <h3>极限隐私架构</h3>
-        <p>Manifest 显式声明 <code>connect-src 'none'</code>，仅需 <code>activeTab</code> / <code>storage</code> / <code>scripting</code>，零 Cookie 读取、零外部请求、零遥测埋点。</p>
+        <p>不读取网页、不联网，只申请 <code>storage</code> 一项权限；扩展页面声明 <code>connect-src 'none'</code>，没有遥测埋点。</p>
       </div>
     </section>
 
@@ -330,7 +330,7 @@
         }
         const score = Math.min(100, hits * 20);
         document.getElementById('demoScore').textContent = String(score);
-        document.getElementById('demoOutput').textContent = '命中 ' + hits + ' 处风险｜改写建议：' + out;
+        document.getElementById('demoOutput').textContent = '命中 ' + hits + ' 处值得复核的词（演示用，插件本身只提示、不改写）｜参考写法：' + out;
       }
       document.getElementById('demoScanBtn').addEventListener('click', runDemo);
       runDemo();

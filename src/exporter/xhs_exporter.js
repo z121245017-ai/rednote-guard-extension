@@ -269,7 +269,8 @@
     const tags = Array.isArray(note.tags) ? note.tags : [];
     const comp = complianceResult || null;
 
-    const yamlEscape = (s) => `"${String(s || '').replace(/"/g, '\\"')}"`;
+    // JSON strings are valid YAML double-quoted scalars and round-trip exactly (paths, newlines, quotes).
+    const yamlEscape = (s) => JSON.stringify(String(s || '')).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
     const lines = [
       '---',
@@ -307,7 +308,8 @@
         lines.push('| 类别 | 命中词 | 建议替换 |');
         lines.push('| --- | --- | --- |');
         for (const m of comp.matches) {
-          lines.push(`| ${m.category} | ${m.matchedText} | ${m.suggestion} |`);
+          const cell = (v) => String(v == null ? '' : v).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+          lines.push(`| ${cell(m.category)} | ${cell(m.matchedText)} | ${cell(m.suggestion)} |`);
         }
       }
     }

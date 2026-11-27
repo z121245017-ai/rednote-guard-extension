@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "红书卫士 RedNote Guard - 小红书违禁词检测与笔记导出",
-  "short_name": "红书卫士 RedNote",
-  "version": "1.1.0",
-  "description": "100% 本地离线的小红书广告法违禁词扫描改写、笔记与评论本地导出（CSV/Markdown/JSON）助手，零网络请求。",
+  "name": "红书卫士 - 小红书发稿前敏感词自查",
+  "short_name": "红书卫士",
+  "version": "1.2.0",
+  "description": "粘贴笔记标题和正文，在本机标出广告极限词、功效夸大、站外引流等值得复核的原句，改不改由你决定。仅供自查参考，不构成法律意见。",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "红书卫士 RedNote Guard",
+    "default_title": "红书卫士 - 发稿前敏感词自查",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -19,23 +19,7 @@
     }
   },
   "permissions": [
-    "activeTab",
-    "storage",
-    "scripting"
-  ],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://www.xiaohongshu.com/*",
-        "https://creator.xiaohongshu.com/*"
-      ],
-      "js": [
-        "src/rules/xhs_compliance.js",
-        "src/exporter/xhs_exporter.js",
-        "content.js"
-      ],
-      "run_at": "document_idle"
-    }
+    "storage"
   ],
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none';"

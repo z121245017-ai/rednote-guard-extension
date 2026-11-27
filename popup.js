@@ -3,556 +3,283 @@
 
   const STORAGE_KEY = 'rednote_guard_custom_words_v1';
   const COFFEE_STORAGE_KEY = 'rednote_guard_coffee_supported_v1';
+  const DRAFT_KEY = 'rednote_guard_draft_v1';
+  const TITLE_LIMIT = 20;
+  const BODY_LIMIT = 1000;
 
-  const SAMPLE_NOTE = {
-    schemaVersion: '1.0.0',
-    exportedAt: new Date().toISOString(),
-    source: 'sample_fixture',
-    url: 'https://www.xiaohongshu.com/explore/sample-guard-demo',
-    note: {
-      title: '全网最低！号称三天见效的美白祛斑精华测评',
-      author: '小红薯种草实验室',
-      publishTime: '2026-11-27 10:00',
-      content:
-        '姐妹们，这瓶精华号称全网第一、100%无副作用，甚至写着根治暗沉、美白祛斑、三天见效！不过实际体验下来还是要理性看待成分表现。想要领取功课表可以私信领，别在评论区发微信或扫码进群哦。#护肤功课 #成分党 #理性种草',
-      tags: ['护肤功课', '成分党', '理性种草'],
-      likes: '1280',
-      collects: '642',
-      commentCount: 2
-    },
-    comments: [
-      {
-        index: 1,
-        author: '早睡早起小橘子',
-        content: '谢谢避雷！敏感肌真的不敢碰宣称“三天见效”的猛药。',
-        time: '10分钟前',
-        likes: '45',
-        replyTo: ''
-      },
-      {
-        index: 2,
-        author: '成分课代表',
-        content: '普通护肤品不能写根治和药效，发之前自查一下违禁词很关键！',
-        time: '5分钟前',
-        likes: '19',
-        replyTo: '早睡早起小橘子'
-      }
-    ]
+  const SAMPLE = {
+    title: '全网最低！三天见效的面霜测评',
+    body:
+      '这瓶面霜我用了两周，商家说“全网第一”，我自己没感觉那么夸张。\n' +
+      '面料那件睡衣是100% 棉，摸着挺舒服。\n' +
+      '提醒一句：评论区有人让扫码进群领小样，大家不要扫码进群，小心被骗。\n' +
+      '想要同款的可以私信领链接。'
   };
 
-  let state = {
-    customWords: '',
-    coffeeSupported: false,
-    currentPayload: null,
-    lastScan: null
+  const CONTEXT_LABEL = {
+    normal: '',
+    negated: '否定/提醒语境',
+    quoted: '引号内',
+    factual: '名称或成分'
   };
 
+  const state = { customWords: '', coffeeSupported: false };
+  const $ = (id) => document.getElementById(id);
   const els = {
-    tabBtns: Array.from(document.querySelectorAll('.tab-btn')),
-    tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
-    statusBanner: document.getElementById('statusBanner'),
-    noteTextInput: document.getElementById('noteTextInput'),
-    scoreRing: document.getElementById('scoreRing'),
-    scoreValue: document.getElementById('scoreValue'),
-    riskLabel: document.getElementById('riskLabel'),
-    matchTotal: document.getElementById('matchTotal'),
-    categoryPills: document.getElementById('categoryPills'),
-    matchesList: document.getElementById('matchesList'),
-    rewriteOutput: document.getElementById('rewriteOutput'),
-    customWordsInput: document.getElementById('customWordsInput'),
-    expSource: document.getElementById('expSource'),
-    expTitle: document.getElementById('expTitle'),
-    expAuthor: document.getElementById('expAuthor'),
-    expTags: document.getElementById('expTags'),
-    expCommentCount: document.getElementById('expCommentCount'),
-    commentPreview: document.getElementById('commentPreview'),
-    coffeeModal: document.getElementById('coffeeModal'),
-    coffeeFooterCard: document.getElementById('coffeeFooterCard'),
-    btnReopenCoffee: document.getElementById('btnReopenCoffee'),
-    btnOpenCoffeeTop: document.getElementById('btnOpenCoffeeTop')
+    titleInput: $('titleInput'),
+    bodyInput: $('bodyInput'),
+    titleCount: $('titleCount'),
+    bodyCount: $('bodyCount'),
+    summaryLine: $('summaryLine'),
+    resultList: $('resultList'),
+    statusBanner: $('statusBanner'),
+    customWordsInput: $('customWordsInput'),
+    coffeeFooterCard: $('coffeeFooterCard'),
+    btnReopenCoffee: $('btnReopenCoffee'),
+    btnOpenCoffeeTop: $('btnOpenCoffeeTop'),
+    coffeeModal: $('coffeeModal')
   };
 
-  function showStatus(message, isOk) {
-    els.statusBanner.textContent = message;
+  function showStatus(text, ok) {
+    els.statusBanner.textContent = text;
     els.statusBanner.classList.remove('is-hidden', 'is-ok');
-    if (isOk) {
-      els.statusBanner.classList.add('is-ok');
-    }
+    if (ok) els.statusBanner.classList.add('is-ok');
+    clearTimeout(showStatus.timer);
+    showStatus.timer = setTimeout(() => els.statusBanner.classList.add('is-hidden'), 2600);
   }
 
-  function clearStatus() {
-    els.statusBanner.classList.add('is-hidden');
+  function area(name) {
+    if (typeof chrome === 'undefined' || !chrome.storage) return null;
+    return chrome.storage[name] || null;
   }
 
-  function switchTab(tabName) {
-    els.tabBtns.forEach((btn) => {
-      const active = btn.dataset.tab === tabName;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-    els.tabPanels.forEach((panel) => {
-      panel.classList.toggle('is-active', panel.id === `tab-${tabName}`);
-    });
-  }
-
-  function loadCustomWords() {
+  function storageGet(areaName, key, fallback) {
     return new Promise((resolve) => {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.get([STORAGE_KEY], (res) => {
-          resolve((res && res[STORAGE_KEY]) || '');
-        });
+      const a = area(areaName);
+      if (a) {
+        a.get([key], (res) => resolve(res && key in res ? res[key] : fallback));
         return;
       }
       try {
-        resolve(localStorage.getItem(STORAGE_KEY) || '');
-      } catch (_err) {
-        resolve('');
+        const raw = (areaName === 'session' ? sessionStorage : localStorage).getItem(key);
+        resolve(raw === null ? fallback : JSON.parse(raw));
+      } catch (_e) {
+        resolve(fallback);
       }
     });
   }
 
-  function saveCustomWords(value) {
+  function storageSet(areaName, key, value) {
     return new Promise((resolve) => {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.set({ [STORAGE_KEY]: value }, () => resolve());
+      const a = area(areaName);
+      if (a) {
+        a.set({ [key]: value }, () => resolve(!(chrome.runtime && chrome.runtime.lastError)));
         return;
       }
       try {
-        localStorage.setItem(STORAGE_KEY, value);
-      } catch (_err) {
-        // Ignore storage error in restricted context
-      }
-      resolve();
-    });
-  }
-
-  function loadCoffeeSupported() {
-    return new Promise((resolve) => {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.get([COFFEE_STORAGE_KEY], (res) => {
-          resolve(Boolean(res && res[COFFEE_STORAGE_KEY]));
-        });
-        return;
-      }
-      try {
-        resolve(localStorage.getItem(COFFEE_STORAGE_KEY) === '1');
-      } catch (_err) {
+        (areaName === 'session' ? sessionStorage : localStorage).setItem(key, JSON.stringify(value));
+        resolve(true);
+      } catch (_e) {
         resolve(false);
       }
     });
   }
 
-  function saveCoffeeSupported(value) {
-    const flag = Boolean(value);
-    return new Promise((resolve) => {
-      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.set({ [COFFEE_STORAGE_KEY]: flag }, () => resolve());
-        return;
-      }
-      try {
-        localStorage.setItem(COFFEE_STORAGE_KEY, flag ? '1' : '0');
-      } catch (_err) {
-        // Ignore storage error
-      }
-      resolve();
-    });
+  // Draft lives in session storage only: survives the popup closing, cleared when the browser restarts.
+  let draftTimer = null;
+  function saveDraftSoon() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      storageSet('session', DRAFT_KEY, { title: els.titleInput.value, body: els.bodyInput.value });
+    }, 200);
   }
 
-  function renderCoffeeState(supported) {
+  function updateCounts() {
+    const t = [...els.titleInput.value].length;
+    const b = [...els.bodyInput.value].length;
+    els.titleCount.textContent = `${t} / ${TITLE_LIMIT}`;
+    els.bodyCount.textContent = `${b} / ${BODY_LIMIT}`;
+    els.titleCount.classList.toggle('is-over', t > TITLE_LIMIT);
+    els.bodyCount.classList.toggle('is-over', b > BODY_LIMIT);
+    $('btnCopyTitle').disabled = t === 0;
+    $('btnCopyBody').disabled = b === 0;
+  }
+
+  function highlightSnippet(text, m) {
+    const wrap = document.createElement('div');
+    wrap.className = 'match-snippet';
+    const start = Math.max(0, m.index - 14);
+    const end = Math.min(text.length, m.index + m.length + 14);
+    const pre = (start > 0 ? '…' : '') + text.slice(start, m.index);
+    const post = text.slice(m.index + m.length, end) + (end < text.length ? '…' : '');
+    wrap.appendChild(document.createTextNode(pre.replace(/\r?\n+/g, '↵')));
+    const mark = document.createElement('mark');
+    mark.textContent = m.matchedText;
+    wrap.appendChild(mark);
+    wrap.appendChild(document.createTextNode(post.replace(/\r?\n+/g, '↵')));
+    return wrap;
+  }
+
+  function renderItem(fieldLabel, text, m) {
+    const item = document.createElement('div');
+    item.className = 'match-item';
+    item.setAttribute('data-confidence', m.confidence);
+
+    const top = document.createElement('div');
+    top.className = 'match-top';
+    const badge = document.createElement('span');
+    badge.className = 'conf-badge';
+    badge.setAttribute('data-confidence', m.confidence);
+    badge.textContent = m.confidence === 'high' ? '建议复核' : '可能误报';
+    const where = document.createElement('span');
+    where.className = 'match-where';
+    const cat = (globalThis.XHSCompliance.CATEGORIES[m.category] || {}).label || '';
+    const ctx = CONTEXT_LABEL[m.context] ? ` · ${CONTEXT_LABEL[m.context]}` : '';
+    where.textContent = `${fieldLabel} · ${cat}${ctx}`;
+    top.appendChild(badge);
+    top.appendChild(where);
+    item.appendChild(top);
+
+    item.appendChild(highlightSnippet(text, m));
+
+    const why = document.createElement('div');
+    why.className = 'match-reason';
+    why.textContent = m.note || m.reason;
+    item.appendChild(why);
+
+    if (m.suggestion) {
+      const ref = document.createElement('div');
+      ref.className = 'match-suggest';
+      ref.textContent = `可参考写法：${m.suggestion}（不会自动替换）`;
+      item.appendChild(ref);
+    }
+    return item;
+  }
+
+  function runCheck() {
+    updateCounts();
+    const title = els.titleInput.value;
+    const body = els.bodyInput.value;
+    els.resultList.innerHTML = '';
+
+    if (!title.trim() && !body.trim()) {
+      els.summaryLine.textContent = '等待输入';
+      const p = document.createElement('p');
+      p.className = 'empty-tip';
+      p.textContent = '粘贴标题和正文后，这里会逐条列出可能需要复核的原句。原文不会被改动，改不改由你决定。';
+      els.resultList.appendChild(p);
+      return null;
+    }
+
+    const res = globalThis.XHSCompliance.checkFields({ title, body }, { customWords: state.customWords });
+    if (res.total === 0) {
+      els.summaryLine.textContent = '本地词库未命中';
+      const p = document.createElement('p');
+      p.className = 'empty-tip';
+      p.textContent = '本地词库未命中。这只代表这份词库没有找到，不代表一定能通过平台审核。';
+      els.resultList.appendChild(p);
+      return res;
+    }
+
+    els.summaryLine.textContent = `建议复核 ${res.high} 处 · 可能误报 ${res.low} 处`;
+    const ordered = [
+      ...res.title.matches.map((m) => ['标题', title, m]),
+      ...res.body.matches.map((m) => ['正文', body, m])
+    ].sort((a, b) => (a[2].confidence === b[2].confidence ? 0 : a[2].confidence === 'high' ? -1 : 1));
+    for (const [label, text, m] of ordered) {
+      els.resultList.appendChild(renderItem(label, text, m));
+    }
+    return res;
+  }
+
+  let checkTimer = null;
+  function onInput() {
+    updateCounts();
+    saveDraftSoon();
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(runCheck, 150);
+  }
+
+  async function copyField(value, label) {
+    if (!value) {
+      showStatus(`${label}是空的`, false);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      showStatus(`已复制${label}（原文，未做任何改动）`, true);
+    } catch (_e) {
+      showStatus('剪贴板不可用，请手动选中复制', false);
+    }
+  }
+
+  function renderCoffee(supported) {
     state.coffeeSupported = Boolean(supported);
-    if (els.coffeeFooterCard && els.btnReopenCoffee) {
-      els.coffeeFooterCard.classList.toggle('is-hidden', state.coffeeSupported);
-      els.btnReopenCoffee.classList.toggle('is-hidden', !state.coffeeSupported);
-    }
-    if (els.btnOpenCoffeeTop) {
-      els.btnOpenCoffeeTop.textContent = state.coffeeSupported ? '☕ 已支持' : '☕ 请作者喝咖啡';
-    }
-  }
-
-  function openCoffeeModal() {
-    if (els.coffeeModal) {
-      els.coffeeModal.classList.remove('is-hidden');
-    }
-  }
-
-  function closeCoffeeModal() {
-    if (els.coffeeModal) {
-      els.coffeeModal.classList.add('is-hidden');
-    }
-  }
-
-  function renderScanResult(result) {
-    state.lastScan = result;
-    els.scoreValue.textContent = String(result.score);
-    els.scoreRing.setAttribute('data-level', result.riskLevel);
-    els.riskLabel.setAttribute('data-level', result.riskLevel);
-    els.riskLabel.textContent = result.riskLabel;
-    els.matchTotal.textContent = `${result.totalMatches} 处风险词`;
-
-    els.categoryPills.innerHTML = '';
-    Object.values(result.categories).forEach((cat) => {
-      const pill = document.createElement('span');
-      pill.className = 'cat-pill' + (cat.count > 0 ? ' has-hit' : '');
-      pill.textContent = `${cat.label} ${cat.count}`;
-      els.categoryPills.appendChild(pill);
-    });
-
-    els.matchesList.innerHTML = '';
-    if (result.totalMatches === 0) {
-      const p = document.createElement('p');
-      p.className = 'empty-tip';
-      p.textContent = els.noteTextInput.value.trim()
-        ? '未检测到违禁词或高危导流词，可放心发布。'
-        : '输入或抓取文案后，将在此列出违禁词详情。';
-      els.matchesList.appendChild(p);
-    } else {
-      Object.values(result.categories).forEach((cat) => {
-        if (cat.count === 0) return;
-        const group = document.createElement('div');
-        group.className = 'match-group';
-
-        const title = document.createElement('div');
-        title.className = 'match-group-title';
-        title.textContent = `${cat.label} (${cat.count})`;
-        group.appendChild(title);
-
-        cat.matches.forEach((m) => {
-          const item = document.createElement('div');
-          item.className = 'match-item';
-
-          const top = document.createElement('div');
-          top.className = 'match-top';
-
-          const term = document.createElement('span');
-          term.className = 'match-term';
-          term.textContent = `命中：${m.matchedText}`;
-
-          const suggest = document.createElement('span');
-          suggest.className = 'match-suggest';
-          suggest.textContent = `建议改为：${m.suggestion}`;
-
-          top.appendChild(term);
-          top.appendChild(suggest);
-
-          const snippet = document.createElement('div');
-          snippet.className = 'match-snippet';
-          snippet.textContent = `${m.snippet} · ${m.reason}`;
-
-          item.appendChild(top);
-          item.appendChild(snippet);
-          group.appendChild(item);
-        });
-
-        els.matchesList.appendChild(group);
-      });
-    }
-
-    els.rewriteOutput.value = result.rewrittenText || '';
-  }
-
-  function renderExportSummary(payload) {
-    state.currentPayload = payload;
-    const note = (payload && payload.note) || {};
-    const comments = (payload && payload.comments) || [];
-
-    const sourceNames = {
-      creator_editor: '小红书创作编辑器',
-      note_detail: '小红书笔记详情页',
-      sample_fixture: '内置示例数据',
-      manual_paste: '手动粘贴文案'
-    };
-
-    els.expSource.textContent = sourceNames[payload.source] || payload.source || '本地数据';
-    els.expTitle.textContent = note.title || '未命名笔记';
-    els.expAuthor.textContent = note.author || '-';
-    els.expTags.textContent = `${(note.tags || []).length} 个`;
-    els.expCommentCount.textContent = `${comments.length} 条`;
-
-    els.commentPreview.innerHTML = '';
-    if (comments.length === 0) {
-      const p = document.createElement('p');
-      p.className = 'empty-tip';
-      p.textContent = '当前数据源未包含评论列表，将导出笔记正文与合规扫描报告。';
-      els.commentPreview.appendChild(p);
-      return;
-    }
-
-    comments.slice(0, 5).forEach((c) => {
-      const row = document.createElement('div');
-      row.className = 'comment-row';
-
-      const head = document.createElement('div');
-      const author = document.createElement('span');
-      author.className = 'comment-author';
-      author.textContent = c.author;
-      head.appendChild(author);
-
-      if (c.time || c.likes) {
-        const meta = document.createElement('span');
-        meta.className = 'comment-meta';
-        meta.textContent = [c.time, c.likes ? `赞 ${c.likes}` : ''].filter(Boolean).join(' · ');
-        head.appendChild(meta);
-      }
-
-      const body = document.createElement('div');
-      body.textContent = (c.replyTo ? `回复 @${c.replyTo}：` : '') + c.content;
-
-      row.appendChild(head);
-      row.appendChild(body);
-      els.commentPreview.appendChild(row);
-    });
-  }
-
-  function runScan() {
-    const text = els.noteTextInput.value || '';
-    const result = globalThis.XHSCompliance.scanText(text, {
-      customWords: state.customWords
-    });
-    renderScanResult(result);
-
-    if (!state.currentPayload || state.currentPayload.source === 'manual_paste') {
-      renderExportSummary(
-        globalThis.XHSExporter.buildFromPlainText(text, {
-          title: text.split('\n')[0] ? text.split('\n')[0].slice(0, 32) : '手动粘贴笔记'
-        })
-      );
-    }
-    return result;
-  }
-
-  function getActiveTab() {
-    return new Promise((resolve) => {
-      if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) {
-        resolve(null);
-        return;
-      }
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        resolve(tabs && tabs[0] ? tabs[0] : null);
-      });
-    });
-  }
-
-  function sendTabMessage(tabId, message) {
-    return new Promise((resolve) => {
-      chrome.tabs.sendMessage(tabId, message, (response) => {
-        if (chrome.runtime && chrome.runtime.lastError) {
-          resolve({ ok: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        resolve(response || { ok: false, error: 'Empty response' });
-      });
-    });
-  }
-
-  async function ensureContentScriptAndExtract() {
-    const tab = await getActiveTab();
-    if (!tab || !tab.id) {
-      showStatus('未检测到可用浏览器标签页，可使用粘贴或“载入示例”模式。', false);
-      return;
-    }
-
-    let res = await sendTabMessage(tab.id, { type: 'REDNOTE_EXTRACT_PAGE' });
-    if (!res || !res.ok) {
-      if (typeof chrome !== 'undefined' && chrome.scripting && chrome.scripting.executeScript) {
-        try {
-          await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            files: ['src/rules/xhs_compliance.js', 'src/exporter/xhs_exporter.js', 'content.js']
-          });
-          res = await sendTabMessage(tab.id, { type: 'REDNOTE_EXTRACT_PAGE' });
-        } catch (err) {
-          showStatus(`无法读取当前标签页（${err && err.message ? err.message : '受限页面'}），请使用粘贴或示例模式。`, false);
-          return;
-        }
-      }
-    }
-
-    if (res && res.ok && res.extracted) {
-      els.noteTextInput.value = res.combinedText || res.extracted.note.content || '';
-      renderExportSummary(res.extracted);
-      runScan();
-      showStatus(
-        `已从当前页面提取：${res.extracted.note.title}（${res.extracted.comments.length} 条评论）`,
-        true
-      );
-    } else {
-      showStatus('当前页面未识别到笔记正文，请手动粘贴文案或点击“载入示例”。', false);
-    }
-  }
-
-  async function applyRewriteToPageEditor() {
-    const rewritten = els.rewriteOutput.value || '';
-    if (!rewritten) {
-      showStatus('请先生成合规改写文案。', false);
-      return;
-    }
-    const tab = await getActiveTab();
-    if (!tab || !tab.id) {
-      showStatus('当前不在浏览器扩展上下文，无法回填页面编辑器。', false);
-      return;
-    }
-    const res = await sendTabMessage(tab.id, {
-      type: 'REDNOTE_APPLY_REWRITE',
-      text: rewritten
-    });
-    if (res && res.ok) {
-      showStatus('已将合规改写文案回填到小红书编辑框！', true);
-    } else {
-      showStatus((res && res.reason) || '未检测到创作编辑器输入框，可直接点击“复制”。', false);
-    }
-  }
-
-  function exportCurrent(format) {
-    const payload =
-      state.currentPayload ||
-      globalThis.XHSExporter.buildFromPlainText(els.noteTextInput.value || '');
-    const scanResult = state.lastScan || runScan();
-    const baseName = globalThis.XHSExporter.sanitizeFilename(payload.note && payload.note.title);
-
-    if (format === 'csv') {
-      const csv = globalThis.XHSExporter.toCSV(payload, scanResult);
-      const info = globalThis.XHSExporter.triggerLocalDownload(
-        `${baseName}.csv`,
-        csv,
-        'text/csv;charset=utf-8'
-      );
-      showStatus(`已本地导出 CSV（含 UTF-8 BOM）：${info.filename}（${info.bytes} B）`, true);
-      return;
-    }
-
-    if (format === 'md') {
-      const md = globalThis.XHSExporter.toMarkdown(payload, scanResult);
-      const info = globalThis.XHSExporter.triggerLocalDownload(
-        `${baseName}.md`,
-        md,
-        'text/markdown;charset=utf-8'
-      );
-      showStatus(`已本地导出 Markdown：${info.filename}（${info.bytes} B）`, true);
-      return;
-    }
-
-    const json = globalThis.XHSExporter.toJSON(payload, scanResult);
-    const info = globalThis.XHSExporter.triggerLocalDownload(
-      `${baseName}.json`,
-      json,
-      'application/json;charset=utf-8'
-    );
-    showStatus(`已本地导出 JSON：${info.filename}（${info.bytes} B）`, true);
-  }
-
-  function bindEvents() {
-    els.tabBtns.forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-
-    document.getElementById('btnCapturePage').addEventListener('click', () => {
-      clearStatus();
-      ensureContentScriptAndExtract();
-    });
-
-    document.getElementById('btnRefreshExport').addEventListener('click', () => {
-      clearStatus();
-      ensureContentScriptAndExtract();
-    });
-
-    document.getElementById('btnLoadSample').addEventListener('click', () => {
-      const clone = JSON.parse(JSON.stringify(SAMPLE_NOTE));
-      els.noteTextInput.value = `${clone.note.title}\n\n${clone.note.content}`;
-      renderExportSummary(clone);
-      runScan();
-      showStatus('已载入小红书合规检测与评论导出示例数据。', true);
-    });
-
-    document.getElementById('btnScanNow').addEventListener('click', () => {
-      clearStatus();
-      runScan();
-    });
-
-    els.noteTextInput.addEventListener('input', () => {
-      state.currentPayload = null;
-      runScan();
-    });
-
-    document.getElementById('btnApplyRewrite').addEventListener('click', () => {
-      const rw = globalThis.XHSCompliance.rewriteText(els.noteTextInput.value || '', {
-        customWords: state.customWords
-      });
-      els.rewriteOutput.value = rw.rewrittenText;
-      showStatus(
-        `已完成合规改写（替换 ${rw.appliedCount} 处，风险分 ${rw.beforeScore} -> ${rw.afterScore}）`,
-        true
-      );
-    });
-
-    document.getElementById('btnCopyRewrite').addEventListener('click', async () => {
-      const text = els.rewriteOutput.value || '';
-      if (!text) {
-        showStatus('暂无可复制的改写文案。', false);
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(text);
-        showStatus('已复制合规改写文案到剪贴板。', true);
-      } catch (_err) {
-        els.rewriteOutput.select();
-        document.execCommand('copy');
-        showStatus('已复制合规改写文案。', true);
-      }
-    });
-
-    document.getElementById('btnFillEditor').addEventListener('click', () => {
-      applyRewriteToPageEditor();
-    });
-
-    document.getElementById('btnExportCsv').addEventListener('click', () => exportCurrent('csv'));
-    document.getElementById('btnExportMd').addEventListener('click', () => exportCurrent('md'));
-    document.getElementById('btnExportJson').addEventListener('click', () => exportCurrent('json'));
-
-    document.getElementById('btnSaveRules').addEventListener('click', async () => {
-      state.customWords = els.customWordsInput.value || '';
-      await saveCustomWords(state.customWords);
-      runScan();
-      showStatus('自定义词库已保存至本地存储并重新扫描。', true);
-    });
-
-    document.getElementById('btnResetRules').addEventListener('click', async () => {
-      state.customWords = '';
-      els.customWordsInput.value = '';
-      await saveCustomWords('');
-      runScan();
-      showStatus('已清空自定义敏感词库。', true);
-    });
-
-    els.btnOpenCoffeeTop.addEventListener('click', openCoffeeModal);
-    document.getElementById('btnOpenCoffeeFooter').addEventListener('click', openCoffeeModal);
-    els.btnReopenCoffee.addEventListener('click', openCoffeeModal);
-    document.getElementById('btnCloseCoffee').addEventListener('click', closeCoffeeModal);
-    document.getElementById('btnCoffeeLater').addEventListener('click', closeCoffeeModal);
-    els.coffeeModal.addEventListener('click', (event) => {
-      if (event.target === els.coffeeModal) {
-        closeCoffeeModal();
-      }
-    });
-    document.getElementById('btnCoffeeSupported').addEventListener('click', async () => {
-      await saveCoffeeSupported(true);
-      renderCoffeeState(true);
-      closeCoffeeModal();
-      showStatus('已收到支持 · 感谢请作者喝咖啡 ☕', true);
-    });
+    els.coffeeFooterCard.classList.toggle('is-hidden', state.coffeeSupported);
+    els.btnReopenCoffee.classList.toggle('is-hidden', !state.coffeeSupported);
+    els.btnOpenCoffeeTop.title = state.coffeeSupported ? '已支持，感谢' : '请作者喝咖啡';
   }
 
   async function init() {
-    const [customWords, coffeeSupported] = await Promise.all([
-      loadCustomWords(),
-      loadCoffeeSupported()
-    ]);
-    state.customWords = customWords;
+    state.customWords = await storageGet('local', STORAGE_KEY, '');
     els.customWordsInput.value = state.customWords;
-    renderCoffeeState(coffeeSupported);
-    bindEvents();
-    renderExportSummary(globalThis.XHSExporter.buildFromPlainText(''));
-    runScan();
+    renderCoffee(await storageGet('local', COFFEE_STORAGE_KEY, false));
+
+    const draft = await storageGet('session', DRAFT_KEY, null);
+    if (draft && typeof draft === 'object') {
+      els.titleInput.value = draft.title || '';
+      els.bodyInput.value = draft.body || '';
+    }
+
+    els.titleInput.addEventListener('input', onInput);
+    els.bodyInput.addEventListener('input', onInput);
+    $('btnCopyTitle').addEventListener('click', () => copyField(els.titleInput.value, '标题'));
+    $('btnCopyBody').addEventListener('click', () => copyField(els.bodyInput.value, '正文'));
+    $('btnClear').addEventListener('click', () => {
+      els.titleInput.value = '';
+      els.bodyInput.value = '';
+      saveDraftSoon();
+      runCheck();
+    });
+    $('btnLoadSample').addEventListener('click', () => {
+      els.titleInput.value = SAMPLE.title;
+      els.bodyInput.value = SAMPLE.body;
+      saveDraftSoon();
+      runCheck();
+    });
+    $('btnSaveRules').addEventListener('click', async () => {
+      state.customWords = els.customWordsInput.value;
+      await storageSet('local', STORAGE_KEY, state.customWords);
+      runCheck();
+      showStatus('自定义词条已保存', true);
+    });
+    $('btnResetRules').addEventListener('click', async () => {
+      els.customWordsInput.value = '';
+      state.customWords = '';
+      await storageSet('local', STORAGE_KEY, '');
+      runCheck();
+      showStatus('自定义词条已清空', true);
+    });
+
+    const openCoffee = () => els.coffeeModal.classList.remove('is-hidden');
+    const closeCoffee = () => els.coffeeModal.classList.add('is-hidden');
+    $('btnOpenCoffeeTop').addEventListener('click', openCoffee);
+    $('btnOpenCoffeeFooter').addEventListener('click', openCoffee);
+    els.btnReopenCoffee.addEventListener('click', openCoffee);
+    $('btnCloseCoffee').addEventListener('click', closeCoffee);
+    $('btnCoffeeLater').addEventListener('click', closeCoffee);
+    els.coffeeModal.addEventListener('click', (e) => {
+      if (e.target === els.coffeeModal) closeCoffee();
+    });
+    $('btnCoffeeSupported').addEventListener('click', async () => {
+      await storageSet('local', COFFEE_STORAGE_KEY, true);
+      renderCoffee(true);
+      closeCoffee();
+      showStatus('感谢支持！', true);
+    });
+
+    runCheck();
   }
 
-  init();
+  document.addEventListener('DOMContentLoaded', init);
 })();
