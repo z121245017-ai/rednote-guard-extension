@@ -136,7 +136,7 @@
     rule('adv_10', 'promise', '绝对', /绝对/g, 'low'),
     rule('adv_11', 'promise', '永久', /永久|终身有效/g, 'low'),
     rule('adv_12', 'promise', '比例承诺', /(?:100\s*%|百分(?:之百|百))(?:(?:保证)?(?:有效|见效|成功|安全|不反弹|无效退款|正品))?/g, 'low'),
-    rule('adv_13', 'rank', '第一', /第一(?![时间步天次批印眼反感口章集季期部篇个件条位轮站届手课页年周月层段排组遍款版])(?:名)?/g, 'low', storeRanking),
+    rule('adv_13', 'rank', '第一', /第一(?![时间步天次批印眼反感口章集季期部篇个件条位轮站届手课页年周月层段排组遍款版单趟回碗杯顿晚场套双台支瓶盒把张家笔颗])(?:名)?/g, 'low', storeRanking),
     rule('adv_14', 'opinion', '最高程度形容', /最(?:有效|安全|舒服|方便|省钱|耐用|专业|先进|不错了?|好(?:用了?|[吃看玩听喝了的])?|佳|强|美|棒|贵|火|快|低|高(?:级)?|便宜|划算|值得买)/g, 'low'),
     rule('adv_15', 'opinion', '天花板', /天花板/g, 'low'),
     rule('adv_result', 'best', '效果或性能排名', /(?:使用效果|保湿效果|清洁效果|效果|疗效|功效|性能|品质|质量|性价比|口碑|续航|吸水性|安全性|耐用性|保湿力)(?:是|属|算)?(?:全网|同类中?|行业内?)?最(?:好[吃看玩听喝]?|佳|强|高|长)|最(?:好|佳|强)的?(?:效果|疗效|功效|品质|性能)|(?:没有|找不到)比(?:它|这款)(?:效果)?更好的?/g),
@@ -276,6 +276,32 @@
     return rejectsClaim.exec(response)?.index === 0 && !endorsed.test(response);
   }
 
+  // The warning must attach directly to the claim. A new object after 别信 belongs to another sentence.
+  function explicitCritique(text,start,end){
+    const lead=text.slice(Math.max(0,start-46),start).split(clauseBreak).pop();
+    const tail=text.slice(end,end+50);
+    const close=tail.replace(/^[ \t”」』"'’]*/,'');
+    if(/(?:店家|卖家|店员|客服|商家)说[“「『]$/.test(lead)&&/^[”」』][，,]\s*我(?:自己)?(?:觉得|嫌)(?:有点|太|还是)?贵(?=[。！？!?\n]|$)/.test(tail))return true;
+    if(/(?:我|我们)?(?:没说|没说过|不敢说|没敢说)(?:它|这[款把件只支瓶台][\p{L}]{1,6})?是\s*[“「『"]?$/u.test(lead))return true;
+    if(/谁说[^，。！？?]{0,15}(?:就能|也能)$/.test(lead)&&/^[？?]/.test(close))return true;
+    if(/(?:想问清楚|想弄清楚)[“「『"]$/.test(lead)&&/^凭什么/.test(close))return true;
+    if(/(?:看到|看见)[“「『"]$/.test(lead)&&/^(?:就)?先别交钱(?=[。！？，,!?]|$)/.test(close))return true;
+    if(/我把[^，。！？]{0,10}[「“『"](?:[0-9一二两三四五六七八九十]+天)?$/.test(lead)&&/^那句话(?:划掉|删掉)了/.test(close))return true;
+    return /(?:商家|店家|店员|客服|卖家)说[“「『"]?$/.test(lead)&&
+      /^[，,]\s*我(?:没有同意这个说法|只记录了这个货架的价格)(?=[。！？!?]|$)/.test(close);
+  }
+  function trailingWarning(text, end, start = end) {
+    // Include a lookahead character, so the edge of the window never becomes a false sentence end.
+    const right = text.slice(end, end + 65);
+    const match = /^[ \t”」』"'’]*(?:(?:这类|这种|这句|这样的)(?:话术|说法|承诺|宣传|广告|帖子|话)|的(?:广告|帖子|宣传|说法|承诺))?[ \t]*[，,、]?[ \t]*(?:大家|你们)?(?:可|真的)?(?:千万|一定要|一定|务必)?(?:先划走|别交学费|(?:我随手一比就|比下来)贵了(?:[零一二两三四五六七八九十百千万\d]+(?:块钱?|元)?)?|别(?:轻信|相信|当真|上当|被骗|信)|不要(?:轻信|相信|上当|被骗)|警惕|(?:都|多半|八成|全)是套路)(?:啊|呀|哦|了)?[ \t]{0,2}(?=$|[，,。.!！?？；;”」』"’\r\n])/.exec(right);
+    if (!match || match[0].length >= 65) return false;
+    if (/先划走|别交学费/.test(match[0]) && !/^[ \t]*[”」』"'’]/.test(right)) {
+      const lead = text.slice(Math.max(0, start - 48), start).split(clauseBreak).pop();
+      if (/(?:跟着我|找我买|下单|现在买|入手|这款|我们家|我家)/.test(lead)) return false;
+    }
+    return true;
+  }
+
   function around(text, start, end) {
     const left = text.slice(Math.max(0, start - 90), start);
     const right = text.slice(end, end + 90);
@@ -315,6 +341,84 @@
         return observed('negated', '这里明确否认了这项表述。');
       }
     }
+    if (id === 'adv_13' && hit === '第一' && /(?:安全|友谊)$/.test(before) && /^(?:[!！?？。，,\s]|$)/.test(right)) {
+      return observed('factual','这里在说先后轻重，没有给商品排名。');
+    }
+    if (id === 'adv_14' && hit === '最贵' && /(?:迄今|我(?:自己)?(?:至今)?|这辈子|今年)(?:买到|买过)(?:的)?$/.test(before) && /^的?一(?:本|件|只|支|台)/.test(right)) {
+      return observed('factual','作者比较的是自己买过的东西，后面的商品和价格可以保留。');
+    }
+    if (id === 'adv_14' && hit === '最快' && /^(?:今天|明天|下周|月底)(?:开始|发货|到货|送达)/.test(right)) {
+      return observed('factual','这是预计时间。');
+    }
+    if (id === 'adv_10' && /我(?:肯定还)?$/.test(before) && /^会(?:弄丢|丢|忘带)(?=[\s[，,。.!！?？]|$)/.test(right)) {
+      return observed('factual','作者在拿自己的习惯打趣。');
+    }
+    if (id === 'adv_14' && hit === '最高' && /^\s*(?:只能调(?:到)?\s*)?\d{2,3}(?:\.\d+)?\s*Hz\b/i.test(right) &&
+        !/(?:全网|全球|同类|行业)(?:的)?$/.test(before)) {
+      return observed('factual','这里说的是设备的刷新率。');
+    }
+    if (id === 'adv_13' && hit === '第一' && /^(?:盘(?:眼影|腮红)|[二三]天|[百千]件小事)/.test(right)) {
+      return observed('factual','这里在数物品、天数或记录的件数。');
+    }
+    if (id === 'adv_14' && ((hit === '最好的' && /^褒奖/.test(right)) ||
+        (hit === '最佳' && /^时刻/.test(right) && /赏秋|赏花|看日落/.test(sentence)) ||
+        (hit === '最好' && /^(?:啦|了)[，,。!！]/.test(right) && /带.{1,8}的$/.test(before)))) {
+      return observed('factual','这里表达的是祝愿、观赏时机或个人偏好。');
+    }
+    if (id === 'adv_10' && /^(?:不踩雷)[?？]/.test(right) && /(?:先吃哪个|哪款|哪种|哪家)$/.test(before)) {
+      return observed('factual','作者在问别人怎么选。');
+    }
+    if (id === 'div_03' && hit === '加微信' && /一$/.test(before) && /^问(?:都|才|就)(?:说|发现|知道)/.test(right)) {
+      return observed('factual','作者在转述此前联系对方的经过。');
+    }
+    if (id === 'med_08' && /^效果如何/.test(right) && /(?:医师|医生).{0,16}(?:后续)?$/.test(left) && !localProduct) {
+      return observed('factual','这里询问就诊经历，保留发问者的语气。');
+    }
+    if (id === 'adv_13' && hit === '第一' && !/(?:全网|全球|行业|全国|世界)(?:的)?$/.test(before) && /^(?:胎|辆|卷|波)(?!名)/.test(right)) {
+      return observed('factual','这里数的是胎次、车辆、卷次或批次。');
+    }
+    if (id === 'adv_14' && /^(?:最低|最高)$/.test(hit) &&
+        /(?:油耗|噪声|噪音|实测温度)$/.test(before) &&
+        /^(?:达到过|测到过|记录为|实测为)\s*\d+(?:\.\d+)?\s*(?:升\/百公里|L\/100km|分贝|dB|摄氏度|℃)/i.test(right)) {
+      return observed('factual','原句给出了测量对象、读数和单位。');
+    }
+    if (id === 'adv_15' && /(?:藏|装|嵌|吊|埋)(?:起来)?在$/.test(before) && /^(?:里|内|上)/.test(right)) {
+      return observed('factual','这里写的是实际安装位置。');
+    }
+    if (id === 'adv_09' && /^缺点(?:是|在于|[：:])/.test(right)) {
+      return observed('factual','作者在指出一个具体缺点。');
+    }
+    if (id === 'adv_14' && hit === '最好' && /^(?:自己搜一下|找口碑比较好的|把订单截图留好)/.test(right)) {
+      return observed('factual','这里是在给购物建议。');
+    }
+    if ((id === 'div_buy' || id === 'purchase_signal') && /(?:再也不|绝不|从不|不会再|再也不会)$/.test(before)) {
+      return observed('negated','这里表达了拒绝购买，没有邀请读者下单。');
+    }
+    if (id === 'adv_13' && hit === '第一' && /^\s*[，,、]/.test(right) &&
+        !before.trim() && (/(?:[两二三四五六七八九十\d]+(?:件事|个要点|点|条建议|个步骤))\s*$/.test(previous) ||
+        /[。！？!?\n；;]\s*第二\s*[，,、]/.test(text.slice(end,end+200)))) {
+      return observed('factual','这里在分点说明，第一和第二是并列的顺序。');
+    }
+    if (id === 'adv_09' && /(?:真相|答案|解法|路径)(?:并)?不$/.test(before))return observed('negated','作者明确说还有其他可能。');
+    // Match the meaning of this occurrence, never give the whole note an exemption.
+    if (id === 'adv_13' && /^(?:本(?:书|教材|参考书)|道(?:题|菜|工序)|节(?:课|车厢)|片(?:面膜|叶)|片(?=\s|[，。]|$))/.test(right)) {
+      return observed('factual', '这里在数书、题目或步骤，顺序可以照原稿写。');
+    }
+    if (id === 'adv_15' && (/(?:照向|打到|照到|射向|反射到|抬高|拆掉|挑高|高挑)$/.test(before) ||
+        /^(?:上(?:的|装|挂)|再.{0,5}(?:折射|反射)|渗水|漏水|开裂)/.test(right))) {
+      return observed('factual', '这里的天花板是房间的一部分。');
+    }
+    if (id === 'adv_09' && /^(?:的缺点|有点担心的|让我担心的)(?:是|就)/.test(right)) {
+      return observed('factual', '作者在说自己在意的缺点。');
+    }
+    if (id === 'adv_14' && ((hit === '最好' && /^(?:(?:直接|还是|能)?(?:躺着|过夜|室温软化|冷藏|密封|报满|带着)|\d{1,2}点(?:前|之前)来取号)/.test(right)) ||
+        (hit === '最低' && /^(?:档(?:位)?|消费\s*(?:[¥￥$]|RM|\d)|温(?:度)?(?:我用过|设为|调到))/.test(right)))) {
+      return observed('factual', '这是操作建议、档位或店内消费门槛。');
+    }
+    if (id === 'adv_10' && /^别开夜路(?=[。！？!?,，\s]|$)/.test(right))return observed('factual','这里是在劝读者避开夜路。');
+    if (id === 'adv_14' && hit === '最低' && /同规格同优惠比了(?:[2-9]|[1-9]\d{1,2})家[，,]这家价格$/.test(left)) {
+      return observed('factual','作者写明了实际比较的店数和条件。');
+    }
     if (id === 'review_reward') {
       if (/(?:没(?:有)?|从未|并未)(?:参加|参与|接受|提供|设置)$/.test(before) ||
           /收到|遇到|发现|拆出|包裹里|小纸条|卡片/.test(sentenceStart) &&
@@ -344,6 +448,12 @@
         return observed('negated', '原文说明作者没有接受这次合作。');
       }
     }
+    if(id==='adv_09'&&/^(?:的|感到)?(?:不足|不好)(?:之处|的地方|的)?(?:是|就|怎么|，|。|$)/.test(right))return observed('factual','这里说的是具体缺点，可以保留。');
+    if(id==='adv_10'&&/^(?:差评|很差|不和谐)(?:[，,。.!！?？]|$)/.test(right))return observed('factual','这里表达了作者自己的负面评价。');
+    const claimEnd = id === 'med_05' && /^(?:闭口|痘痘)/.test(right) ? end + 2 : end;
+    // Disclosure evidence (sponsorship, commission, links) is a fact even when followed by a warning.
+    if(rule.category&&explicitCritique(text,start,claimEnd))return observed('reported','这里在否认、追问或撤回前面的说法。');
+    if (rule.category && trailingWarning(text, claimEnd, start)) return observed('reported', '后半句在提醒读者别信，前面是拿来举例的话。');
     const denial = negated.exec(before);
     if ((denial && (directWarning.test(denial[0]) || !independentClaim.test(denial[0]))) ||
         /(?:没有|从未|并未)(?:让|要求|建议)(?:读者|大家|你们|你|别人)[ \t]*$/.test(before)) {
@@ -433,6 +543,9 @@
       if (id === 'adv_14' && commercial.test(before) && !/^最不错/.test(hit)) {
         return { confidence: 'high', reason: '这个最高程度的评价紧跟商品，读者可能把它当作同类排名。' };
       }
+    }
+    if (id === 'adv_12' && /^(?:100%|百分百)$/.test(hit) && /(?:淡斑|祛痘|治愈|治好)率(?:达到|高达|为)?$/.test(before)) {
+      return {confidence:/^[^。！？!?\n]{0,14}(?:靠谱吗|可信吗|真的吗|是真的吗|可能吗)[？?]/.test(right)?'low':'high',reason:'这句话提到了百分之百的效果。'};
     }
     if (id === 'adv_12' && /有效|安全|成功|保证|正品|见效|不反弹|退款/.test(hit)) return { confidence: 'high' };
     if (id === 'adv_15' && /(?:房间|客厅|房顶|装修|墙面|刷|看着|盯着|抬头看)(?:的)?$/.test(before)) {
@@ -643,5 +756,5 @@
     return match.paragraphCount > 1 ? fieldLabel + '第 ' + match.paragraph + ' 段' : fieldLabel;
   }
 
-  return { CATEGORIES, BUILTIN_RULES, customWordLines, parseCustomWordlist, scanText, checkFields, groupMatches, reviewGroups, locationLabel };
+  return { CATEGORIES, BUILTIN_RULES, explicitCritique, trailingWarning, customWordLines, parseCustomWordlist, scanText, checkFields, groupMatches, reviewGroups, locationLabel };
 });

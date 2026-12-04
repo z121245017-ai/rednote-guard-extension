@@ -7,18 +7,16 @@
 </head>
 <body>
 <header class="topbar">
- <a class="brand" href="#main" aria-label="红书卫士，回到稿纸"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4h13l5 5v15H5zM18 4v6h5M9 14h10M9 18h7M9 22h4"/></svg><span>红书卫士<small id="buildVersion">v2.0.0</small></span></a>
- <label class="niche-label" hidden><span class="sr-only">审稿行业</span><select id="nichePicker" aria-label="审稿行业"><option value="general">通用审稿</option></select></label>
- <div class="rulers" aria-live="polite"><span class="ruler red"><b id="mustCount">00</b>红笔必改</span><span class="ruler amber"><b id="reviewCount">00</b>语境复核</span><button class="ruler green" id="btnSafe"><b id="safeCount">00</b>防误杀放行</button></div>
- <button class="primary copy-main" id="btnCopyFinal" aria-label="一键复制干净终稿" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v15H9zM5 16H3V2h11v1"/></svg><span class="copy-label-long">一键复制干净终稿</span><span class="copy-label-short" aria-hidden="true">复制终稿</span></button>
+ <a class="brand" href="#main" aria-label="红书卫士，回到稿纸"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4h13l5 5v15H5zM18 4v6h5M9 14h10M9 18h7M9 22h4"/></svg><span>红书卫士<small id="buildVersion">v2.0.0</small><span class="trust-line">本地离线 · 免登录 · 稿件不传云端</span></span></a>
+ <nav class="draft-tabs" aria-label="选择草稿"><button id="btnAuthor" class="active" aria-pressed="true">我的稿</button><button data-sample="cream">护肤商单</button><button data-sample="side">副业复盘</button><button data-sample="home">家居避坑</button></nav>
+ <button class="primary copy-main" id="btnCopyFinal" aria-label="一键复制干净终稿" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v15H9zM5 16H3V2h11v1"/></svg><span>复制终稿</span></button>
 </header>
 <div class="workspace">
- <div class="masthead"><p>发稿之前，再读一遍。</p><span>免费审稿 · 免登录 · 稿件只在本机</span></div>
- <nav class="draft-tabs" aria-label="选择草稿"><button id="btnAuthor" class="active" aria-pressed="true">我的稿</button><span class="sample-label">拿一篇试试</span><button data-sample="cream">护肤商单</button><button data-sample="side">副业复盘</button><button data-sample="home">家居避坑</button></nav>
  <div class="desk">
  <main id="main" class="paper">
-  <div class="paper-head"><span id="draftLabel">我的草稿</span><span>发稿前自查</span></div>
-  <div class="paper-tools"><div class="mode-switch" aria-label="稿件视图"><button id="btnWrite" class="active" aria-pressed="true">写稿</button><button id="btnProof" aria-pressed="false">看批注</button></div><div class="edit-tools"><button id="btnUndo" disabled aria-label="撤销上一步" title="撤销 Ctrl/Cmd+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6"/></svg><span>撤销</span></button><button id="btnCompare" disabled aria-pressed="false">改前 / 改后</button><button id="btnClear" disabled>清空</button></div></div>
+  <div class="paper-tools"><div class="rulers" aria-live="polite"><span class="ruler red"><b id="mustCount">00</b>红笔必改</span><span class="ruler amber"><b id="reviewCount">00</b>语境复核</span><button class="ruler green" id="btnSafe" aria-expanded="false" aria-controls="safeDrawer"><b id="safeCount">00</b>防误杀放行</button></div><div class="mode-switch" aria-label="稿件视图"><button id="btnWrite" class="active" aria-pressed="true">写稿</button><button id="btnProof" aria-pressed="false">看批注</button></div><div class="edit-tools"><button id="btnUndo" disabled aria-label="撤销上一步" title="撤销 Ctrl/Cmd+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6"/></svg><span>撤销</span></button><button id="btnCompare" disabled aria-pressed="false">改前 / 改后</button><button id="btnClear" disabled>清空</button></div></div>
+  <div class="paper-page">
+  <span id="proofSeal" class="proof-seal" title="本轮文字自查已过，仍请自行核对实拍与事实" role="img" aria-label="审毕。本轮文字自查已过，仍请自行核对实拍与事实" hidden>审毕</span>
   <section id="writeView" class="write-view">
    <label class="field-meta" for="titleInput">标题 <span id="titleCount">0 / 20 字</span></label>
    <input id="titleInput" placeholder="给这篇笔记起个标题" autocomplete="off" readonly>
@@ -28,26 +26,28 @@
    <p id="bodyLimit" class="field-hint" hidden>超过 1000 字的正文也可继续改，发布前记得收一收。</p>
    <div class="rhythm"><h2>发稿节奏 <small>5 秒体检</small></h2><details id="openingPreview"><summary>手机开头预览 <small>前两行 · 约 48 字</small></summary><p id="openingText"></p></details><p id="paragraphHint"></p><p id="tagHint"></p></div>
   </section>
-  <section id="proofView" hidden aria-label="带批注的稿纸"><p class="proof-instruction">点一下画线的词，打开编辑批注。</p><h1 id="proofTitle"></h1><div id="proofBody" class="proof-body"></div></section>
+  <section id="proofView" hidden aria-label="带批注的稿纸"><p id="proofLengthHint" class="field-hint" hidden></p><h1 id="proofTitle"></h1><div id="proofBody" class="proof-body"></div></section>
   <section id="compareView" hidden aria-label="改前改后对照"><p class="proof-instruction">仅展示本次实际改动，其他原文保持不变。</p><div id="compareList"></div></section>
-  <div class="paper-foot"><span id="draftState">本页暂存</span><div><button id="btnCopyTitle" disabled>复制标题</button><button id="btnCopyBody" disabled>复制正文</button></div></div>
+  </div>
+  <div class="paper-foot"><span><span id="draftState">本页暂存</span> · <span id="scopeLabel">范围：通用</span></span><div><button id="btnCopyTitle" disabled>复制标题</button><button id="btnCopyBody" disabled>复制正文</button></div></div>
  </main>
  <aside class="margin-notes" aria-label="编辑批注">
-  <div class="aside-head"><h2>编辑手记</h2><button id="btnLicense" class="pro-link">Pro 与离线安装</button></div>
+  <div class="aside-head"><h2>编辑手记</h2><button id="btnLicense" class="pro-link">Pro 与离线包</button></div>
+  <div class="note-settings"><label class="niche-label" hidden><span class="sr-only">审稿行业</span><select id="nichePicker" aria-label="审稿行业"><option value="general">通用审稿</option></select></label>
+  </div>
   <p id="summaryLine" class="summary" role="status">正在打开稿纸…</p>
-  <section id="noteCard" class="note-card" hidden aria-label="红笔校样卡片"></section>
   <div id="resultList" class="result-list" aria-busy="true"></div>
-  <p id="safePreview" class="safe-preview" hidden></p>
   <details id="safeDrawer" class="safe-drawer"><summary>防误杀对比 <span id="safeBadge">0</span></summary><p class="small">这里保留了原句。只看关键词容易错过前后的意思。</p><div id="safeList"></div></details>
+  <details class="rules-card" hidden><summary>我的关注词</summary><textarea id="customWordsInput" aria-label="已保存的关注词" readonly></textarea><button id="btnExportRules">导出已有词条</button></details>
   <p id="aiProgress" class="ai-progress">改动由你决定，每一步都能撤销。</p>
  </aside>
  </div>
- <footer class="footer"><p>免费核心不限字数 · 免登录 · 无广告</p><a class="install-link" href="privacy.html">隐私说明</a><button data-install>离线安装说明</button><button id="btnOpenCoffeeTop">请作者喝杯咖啡</button><details><summary>检查范围与隐私</summary><p>文字提示不等于平台审核结论，也不构成法律意见。图片、视频、合作标识及真实交易仍需核对。AI 味体检只提醒文风，不推断作者身份或平台降权。草稿仅在会话中暂存，授权和自定义词条保存在本机；不上传、不跨设备同步。关闭浏览器或清除站点数据前，请先复制终稿。</p></details></footer>
+ <footer class="footer"><span class="footer-edition">红书卫士 · 校样台</span><a href="privacy.html">隐私说明</a><button data-install>获取离线包</button><button id="btnOpenCoffeeTop">请作者喝杯咖啡</button><details><summary>检查范围</summary><p>文字提示不等于平台审核结论，也不构成法律意见。图片、视频、合作标识及真实交易仍需核对。AI 味体检只提醒文风，不推断作者身份或平台降权。草稿随当前会话暂存，授权和自定义词条保存在本机。关闭浏览器或清除站点数据前，请先复制终稿。</p></details></footer>
 </div>
 <div id="statusBanner" role="status" class="toast" hidden></div>
 <div id="mobileReviewBar" class="mobile-review-bar"><button id="btnMobileNotes">查看批注 <span id="mobileCount">0</span></button><span id="mobileHint">原文由你做主</span></div>
-<dialog id="notesDialog" class="sheet"><div class="dialog-head"><h2>红笔校样</h2><button data-close="notesDialog" aria-label="关闭批注">关闭</button></div><div id="mobileNoteContent"></div></dialog>
-<dialog id="licenseDialog"><div class="dialog-head"><h2>把稿子再磨细一点</h2><button data-close="licenseDialog" aria-label="关闭授权窗口">关闭</button></div><p>免费版可以逐句改、撤销和复制。Pro 再看 12 个行业里容易说满的话，帮你找套话，也能记住品牌交代的用词。</p><section id="install"><h3>离线安装</h3><ol><li>拿到买家包后，解压并用浏览器打开 rednote-guard-studio-offline.html。</li><li>喜欢工具栏入口的话，继续解压 chrome 目录中的扩展 ZIP。打开 chrome://extensions/，启用开发者模式，选择「加载已解压的扩展程序」，选中带 manifest.json 的文件夹。</li><li>在离线工作台点「解锁 Pro」，贴入购买后收到的授权码。下次在同一浏览器打开，会自动恢复。</li></ol></section></dialog>
+<dialog id="notesDialog" class="sheet"><div class="dialog-head"><h2>红笔校样</h2><button data-close="notesDialog" aria-label="关闭批注">关闭</button></div><div id="mobileNoteContent"></div><nav id="noteNav" class="dialog-actions" aria-label="逐条查看批注" hidden><button id="prevNote">上一处</button><span id="notePosition" class="small" aria-live="polite"></span><button id="nextNote">下一处 →</button></nav></dialog>
+<dialog id="licenseDialog"><div class="dialog-head"><h2>把稿子再磨细一点</h2><button data-close="licenseDialog" aria-label="关闭授权窗口">关闭</button></div><section id="install"><p>免费核心可一直不限次离线审稿。</p><p>离线完整版与 12 行业深度包正在结合创作者实测持续打磨，如需离线包或想提行业词库建议，欢迎回到小红书「薯你腰间盘」主页留言，已有授权码可在离线工作台直接激活。</p></section></dialog>
 <dialog id="coffeeModal"><div class="dialog-head"><h2>请作者喝杯咖啡</h2><button data-close="coffeeModal" aria-label="关闭赞赏窗口">关闭</button></div><p>如果它帮你少漏看一句，欢迎支持后续维护。赞赏不会解锁 Pro。</p><img src="assets/wechat-coffee-light.png" alt="原版微信赞赏码" class="coffee-qr"><div class="dialog-actions"><button data-close="coffeeModal">以后再说</button><button id="btnCoffeeSupported">我已打赏</button></div></dialog>
 <script src="assets/checker.js"></script>
 <script src="assets/context_engine.js"></script>
